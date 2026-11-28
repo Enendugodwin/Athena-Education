@@ -1,17 +1,37 @@
-﻿deploy: run entirely on Vercel + Render + Neon
+﻿feat: Education Intelligence module on the organizer datasets
 
-Nothing depends on the developer's machine any more.
+Schema (6 tables): dataset_registry, country_catalog, indicator_catalog,
+education_observations, indicator_insights, analyst_queries. Aggregate national
+statistics, deliberately not tenant-scoped and never mixed with student records.
 
-- Neon PostgreSQL: 39 tables and 29 RLS policies migrated; `athena_app` created as
-  the non-owner runtime role (no superuser, no BYPASSRLS) and verified to see zero
-  lessons without a tenant context
-- Render: Docker web service built from backend/Dockerfile, JOB_BACKEND=inline so
-  AI jobs run in a worker thread inside the long-lived process (no Redis, no
-  separate worker to pay for)
-- Vercel: production origin repointed to the Render API and redeployed
-- migration fix: default privileges are granted to the actual owner role via a
-  DO block, because the schema owner on a managed host is not 'athena'
+Ingestion
+- reusable CSV pipeline: encoding fallback, column verification, entity and
+  indicator normalisation, year and value parsing, duplicate detection
+- blank cells are skipped, never stored as zero (12,086 blanks preserved)
+- idempotent: unique (entity, indicator, year) with batched ON CONFLICT upsert,
+  which also fixed an N+1 import that could not finish over a remote database
+- blank country codes resolved from rows that carry one, otherwise flagged;
+  aggregates marked is_country=false so World never appears as a country
+- provenance per file: checksum, counts, missing values, duplicates, status
 
-Verified against the deployed pair: signs in, lists lessons, opens a lesson, no
-console or network errors. The local API, Celery workers and SSH tunnel are all
-stopped.
+Analytics and API
+- trends, comparisons (max 5, warns on mixed years), gender gaps (female - male,
+  only where both sexes have a value), deterministic insights carrying their
+  observation ids
+- /api/v1/education/* with role checks; import is platform-admin only
+
+AI analyst
+- fixed pipeline: keyword -> indicator, catalogue match -> countries, regex ->
+  years, SQL -> observations, then the model only explains the computed facts.
+  With no observations it says so and returns no evidence, instead of estimating.
+
+Frontend: /education dashboard with explore, gender equity, insights, analyst and
+data quality tabs, using the existing design system and Recharts.
+
+Imported for real: 12,913 rows -> 50,015 observations across 149 entities.
+
+Two defects found by the new tests: the import guard used an Annotated form
+FastAPI ignores (any signed-in user could import), and the test harness did not
+truncate the new tables, which only affected tests.
+
+15 education tests pass.

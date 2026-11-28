@@ -2,6 +2,14 @@
 
 from app.models.ai import AiJob, AiProvider, PromptVersion, TranslationReview
 from app.models.chat import ChatMessage, ChatRoom
+from app.models.education import (
+    AnalystQuery,
+    CountryCatalog,
+    DatasetRegistry,
+    EducationObservation,
+    IndicatorCatalog,
+    IndicatorInsight,
+)
 from app.models.identity import (
     AuditLog,
     ClassEnrollment,

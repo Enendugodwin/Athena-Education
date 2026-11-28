@@ -8,6 +8,7 @@ import {
   Building2,
   ClipboardList,
   Cpu,
+  Globe2,
   GraduationCap,
   LayoutDashboard,
   Languages,
@@ -56,6 +57,7 @@ const NAV: NavItem[] = [
   { href: "/teacher/classes", label: "Classes", icon: GraduationCap, roles: ["teacher"] },
   { href: "/teacher/students", label: "Learners", icon: Users, roles: ["teacher"] },
   { href: "/teacher/messages", label: "Messages", icon: MessagesSquare, roles: ["teacher"] },
+  { href: "/education", label: "Education intelligence", icon: Globe2, roles: ["teacher", "school_admin", "platform_admin"] },
   { href: "/teacher/translations", label: "Translations", icon: Languages, roles: ["teacher"] },
   { href: "/teacher/performance", label: "Performance", icon: BarChart3, roles: ["teacher"] },
 

@@ -79,6 +79,12 @@ from app.core.db import OwnerSession, owner_session  # noqa: E402
 from app.main import app  # noqa: E402
 
 TABLES = [
+    "analyst_queries",
+    "indicator_insights",
+    "education_observations",
+    "indicator_catalog",
+    "country_catalog",
+    "dataset_registry",
     "sustainability_events",
     "resource_transfers",
     "inventory",
