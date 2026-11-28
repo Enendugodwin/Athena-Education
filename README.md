@@ -1,0 +1,179 @@
+# ATHENA
+
+**Universal, AI-powered inclusive education platform.**
+
+One lesson. 100+ languages. Different learning abilities. Personalised teaching.
+
+ATHENA turns a single canonical lesson into many localised and accessible learning
+experiences, measures understanding, adapts the teaching, and helps schools
+redistribute surplus educational resources instead of wasting them.
+
+> "No learner should be excluded because of their language, disability, learning
+> pace or access to technology."
+
+---
+
+## What actually works (verified, not asserted)
+
+| Capability | Status | Evidence |
+| --- | --- | --- |
+| Canonical, versioned lesson model | Working | `backend/tests/test_lessons.py` |
+| AI lesson generation + teacher upload (PDF/DOCX/PPTX/TXT/images) | Working | `test_lessons.py`, `test_units.py` |
+| 149-language registry with per-capability support levels | Working | `test_translations.py` |
+| Asynchronous translation jobs + deterministic QA gates | Working | `test_translations.py` |
+| Human translation review before learners see a variant | Working | `test_translations.py` |
+| Accessible learner reader (text alternatives, read-aloud, captions) | Working | e2e `athena.spec.ts` |
+| AAC symbol board, text-only answering, no microphone | Working | e2e `athena.spec.ts` |
+| Adaptive mastery, re-teach generation, interventions | Working | `test_assessment.py` |
+| Offline lesson bundles + idempotent submission sync | Working | `test_assessment.py`, e2e |
+| Resource inventory, matching, transfer approval, sustainability ledger | Working | `test_resources.py` |
+| Tenant isolation (API **and** PostgreSQL RLS) | Working | `test_isolation.py` |
+| WCAG 2.2 AA checks (axe-core, keyboard paths) | Working | e2e accessibility suite |
+
+### Honest boundaries
+
+These are real limitations, recorded here rather than hidden:
+
+- **No language-model credential is configured in this environment.** ATHENA runs
+  its **offline content engine**: a curated demonstration content library plus
+  template logic. Every affected response carries `provider: "offline-demo"` and
+  `degraded: true`, and the UI labels it. Add `OPENAI_API_KEY` (or Anthropic,
+  Gemini, DeepSeek, or a self-hosted Ollama) to switch to real generation.
+- **No text-to-speech provider is configured**, so server-side audio generation
+  fails with an explicit `provider_unavailable` error and a hint. Learners can
+  still use the browser's own speech synthesis (works offline, no server call).
+- **pgvector is not available on this host.** Embeddings are stored as
+  `double precision[]` and ranked with exact cosine similarity plus lexical
+  scoring. Retrieval is real; it is not an approximate-nearest-neighbour index.
+  See "Upgrading to pgvector" in `docs/DEPLOYMENT.md`.
+- **Sign language is never generated.** Assets stay at `unverified` until a
+  qualified human reviewer signs them off; the registry reports `none` until then.
+- **Auth is the built-in JWT provider**, not Supabase Auth. The adapter boundary
+  exists (`AUTH_PROVIDER`) but only `local` is implemented.
+
+---
+
+## Quick start
+
+### 1. Infrastructure
+
+PostgreSQL 17 and Redis are required. On Windows without Docker or admin rights
+this repository was developed against portable builds (see
+`scripts/setup-local.ps1`). With Docker:
+
+```bash
+docker compose up -d db redis
+```
+
+### 2. Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"     # Windows
+# source .venv/bin/activate && pip install -e ".[dev]"   # macOS/Linux
+cp .env.example .env                                # then edit JWT_SECRET
+alembic upgrade head
+python -m app.seeds.seed                            # demonstration data
+uvicorn app.main:app --reload --port 8000
+```
+
+Two roles are used deliberately: `athena` owns the schema (migrations, seeds) and
+`athena_app` is the runtime role that **Row Level Security actually applies to**.
+
+### 3. Worker (asynchronous AI and media jobs)
+
+```bash
+cd backend
+celery -A app.workers.celery_app.celery_app worker --loglevel=info --pool=solo -Q athena
+```
+
+`--pool=solo` is required on Windows; on Linux use `--concurrency=4`.
+
+### 4. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:3000
+```
+
+The browser talks to `/backend/*`, which Next.js proxies to the API, so there is
+no CORS dependency in the critical path.
+
+### 5. Sign in
+
+Demonstration accounts (password `AthenaDemo#2026`):
+
+| Role | Email |
+| --- | --- |
+| Teacher | `teacher@greenfield.example.org` |
+| Deaf learner | `student@greenfield.example.org` |
+| Blind learner | `blind.learner@greenfield.example.org` |
+| Non-speaking learner | `aac.learner@greenfield.example.org` |
+| Learner with multiple requirements | `multi.learner@greenfield.example.org` |
+| Yoruba-speaking learner | `yoruba.learner@greenfield.example.org` |
+| School administrator | `admin@greenfield.example.org` |
+| Platform administrator | `platform@athena.example.org` |
+
+The seed creates three schools so redistribution matching has real stock on both
+sides.
+
+---
+
+## Testing
+
+```bash
+# backend: 84 tests, real PostgreSQL, real RLS
+cd backend && .venv/Scripts/python -m pytest -q
+
+# frontend unit tests: 19 tests
+cd frontend && npx vitest run
+
+# end-to-end: 10 tests incl. axe-core and keyboard-only navigation
+cd frontend && npx playwright test
+```
+
+The backend suite runs against a separate `athena_test` database built from the
+real Alembic migrations, connected as the RLS-enforced role. No SQLite shortcut.
+
+---
+
+## Repository layout
+
+```
+backend/
+  app/
+    api/v1/         FastAPI routers (auth, org, lessons, assessment,
+                    accessibility, resources, ai, learning, platform)
+    ai/             orchestration, provider adapters, versioned prompts,
+                    embeddings + hybrid retrieval, offline content engine
+    core/           config, db + RLS context, auth, deps, errors, middleware
+    models/         SQLAlchemy models (36 tables)
+    services/       lesson, translation, assessment, adaptive, resources,
+                    extraction, storage, jobs, pipeline, tutor, audit
+    workers/        Celery app + tasks
+    seeds/          language registry data + demonstration seed
+  alembic/          migrations, including the RLS + grants migration
+  tests/            pytest suite
+frontend/
+  app/              Next.js App Router: 34 routes across four portals
+  components/       design system, app shell, lesson reader, AAC board
+  lib/              typed API client, auth, accessibility, offline (IndexedDB)
+  e2e/              Playwright + axe-core
+docs/               architecture, API, security, deployment, demonstration
+```
+
+---
+
+## Further reading
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module map, data model, request lifecycle
+- [`docs/API.md`](docs/API.md) — endpoint reference and error contract
+- [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, RLS design, privacy rules
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environments, Docker, scaling, backups
+- [`docs/DEMO.md`](docs/DEMO.md) — the six required workflows, step by step
+
+## Licence
+
+Proprietary — ATHENA project. Third-party dependencies retain their own licences.

@@ -1,0 +1,26 @@
+{
+  "name": "ATHENA · Inclusive learning",
+  "short_name": "ATHENA",
+  "description": "One lesson, many languages, many accessibility needs.",
+  "start_url": "/student",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f7fb",
+  "theme_color": "#4f46e5",
+  "lang": "en",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "My lessons", "url": "/student/lessons" },
+    { "name": "AI tutor", "url": "/student/tutor" },
+    { "name": "Accessibility", "url": "/student/accessibility" }
+  ]
+}

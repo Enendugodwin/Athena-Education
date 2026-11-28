@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-900: #312e81;
+
+  --color-canvas: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #5b6478;
+  --color-line: #e3e7ef;
+
+  --color-success-50: #ecfdf5;
+  --color-success-600: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-600: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-600: #b91c1c;
+  --color-info-50: #eff6ff;
+  --color-info-600: #1d4ed8;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", sans-serif;
+  --radius-card: 0.875rem;
+}
+
+/* ------------------------------------------------------------------ base */
+* {
+  border-color: var(--color-line);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: calc(1rem * var(--athena-font-scale, 1));
+  line-height: 1.6;
+  min-height: 100dvh;
+}
+
+:where(a) {
+  color: var(--color-brand-700);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* Visible focus for every interactive element - WCAG 2.2 AA, 2.4.11/2.4.13 */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: #111;
+}
+
+/* Screen-reader only, still focusable */
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* --------------------------------------------------- accessibility modes */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+html[data-contrast="high"] {
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #000000;
+  --color-muted: #1f2937;
+  --color-line: #000000;
+  --color-brand-600: #1a2ea8;
+  --color-brand-700: #101f80;
+  --color-success-600: #085c2c;
+  --color-warning-600: #7a3a00;
+  --color-danger-600: #8a0f0f;
+}
+
+html[data-contrast="high"] :where(.card, .panel) {
+  border-width: 2px;
+}
+
+html[data-contrast="high"] :where(a) {
+  text-decoration: underline;
+}
+
+/* Caption sizing for d/Deaf and hard-of-hearing learners */
+.caption-track {
+  font-size: calc(1.05rem * var(--athena-caption-scale, 1));
+  line-height: 1.5;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--color-brand-700);
+  color: #fff;
+  border-radius: 0 0 8px 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* Print: lesson content only */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-block {
+    break-inside: avoid;
+  }
+}
+
