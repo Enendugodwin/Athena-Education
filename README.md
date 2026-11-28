@@ -124,7 +124,7 @@ sides.
 ## Testing
 
 ```bash
-# backend: 84 tests, real PostgreSQL, real RLS
+# backend: 85 tests, real PostgreSQL, real RLS
 cd backend && .venv/Scripts/python -m pytest -q
 
 # frontend unit tests: 19 tests
