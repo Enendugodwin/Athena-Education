@@ -1,9 +1,10 @@
-﻿"""ATHENA API application factory."""
+"""ATHENA API application factory."""
 
 from __future__ import annotations
 
 import logging
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -45,6 +46,27 @@ ATHENA - a universal, AI-powered inclusive education platform.
 
 
 def create_app() -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        """Attach distributed rate limiting when Redis is available.
+
+        Tests run with the in-process limiter so their outcome never depends on a
+        broker, and a single-process demo behaves correctly without Redis.
+        """
+        if settings.environment != "test":
+            from app.core.ratelimit import build_limiter
+
+            limiter = build_limiter()
+            if limiter is not None:
+                attached = False
+                for middleware in app.user_middleware:
+                    if getattr(middleware, "cls", None) is RateLimitMiddleware:
+                        middleware.kwargs["backend"] = limiter
+                        attached = True
+                if attached:
+                    app.middleware_stack = app.build_middleware_stack()
+        yield
+
     app = FastAPI(
         title="ATHENA API",
         version="0.1.0",
@@ -52,8 +74,16 @@ def create_app() -> FastAPI:
         docs_url="/docs" if not settings.is_production else None,
         redoc_url="/redoc" if not settings.is_production else None,
         openapi_url="/openapi.json" if not settings.is_production else None,
+        lifespan=lifespan,
     )
 
+    # Middleware is added innermost-last: Starlette runs the most recently added
+    # middleware first. CORS must be outermost, and the rate limiter must run
+    # *after* the tenant middleware so it can key on the authenticated user.
+    app.add_middleware(RateLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(TenantContextMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -62,10 +92,6 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"],
         expose_headers=["X-Request-ID", "X-Response-Time-ms"],
     )
-    app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(RequestContextMiddleware)
-    app.add_middleware(TenantContextMiddleware)
-    app.add_middleware(RateLimitMiddleware)
 
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_error_handler)

@@ -173,6 +173,7 @@ docs/               architecture, API, security, deployment, demonstration
 - [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, RLS design, privacy rules
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environments, Docker, scaling, backups
 - [`docs/DEMO.md`](docs/DEMO.md) — the six required workflows, step by step
+- [`docs/TESTING.md`](docs/TESTING.md) — suites, what they prove, and what is not covered
 
 ## Licence
 

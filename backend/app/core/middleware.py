@@ -73,12 +73,18 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     (``app.core.ratelimit``) and enabled when ``REDIS_URL`` is reachable.
     """
 
-    def __init__(self, app, limit: int | None = None, window: int | None = None) -> None:
+    def __init__(
+        self,
+        app,
+        limit: int | None = None,
+        window: int | None = None,
+        backend=None,
+    ) -> None:
         super().__init__(app)
         self.limit = limit or settings.rate_limit_requests
         self.window = window or settings.rate_limit_window_seconds
         self.hits: dict[str, deque[float]] = defaultdict(deque)
-        self.backend = None  # set by redis_limiter() when available
+        self.backend = backend  # set by the app lifespan when Redis is reachable
 
     def _client_key(self, request: Request) -> str:
         principal = getattr(request.state, "principal", None)
