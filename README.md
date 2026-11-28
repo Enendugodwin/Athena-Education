@@ -192,6 +192,7 @@ docs/               architecture, API, security, deployment, demonstration
 - [`docs/API.md`](docs/API.md) — endpoint reference and error contract
 - [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, RLS design, privacy rules
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environments, Docker, scaling, backups
+- [`docs/DEPLOYMENT-VERCEL.md`](docs/DEPLOYMENT-VERCEL.md) — Vercel frontend + containerised API
 - [`docs/DEMO.md`](docs/DEMO.md) — the six required workflows, step by step
 - [`docs/IMAGES.md`](docs/IMAGES.md) — how diagrams are generated, rendered and made accessible
 - [`docs/MESSAGING.md`](docs/MESSAGING.md) — class and direct chat rooms, and the safety boundary

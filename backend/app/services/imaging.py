@@ -10,6 +10,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.ai.images import get_image_provider
+from app.core.config import settings
 from app.core.errors import NotFound
 from app.models.ai import AiJob
 from app.models.base import AssetKind
@@ -37,6 +38,94 @@ def generate_for_lesson(
     The asset always carries the block's ``alt_text`` so the picture and its
     written description cannot drift apart.
     """
+    created = _diagrams_for_blocks(
+        db,
+        lesson=lesson,
+        version=version,
+        language=language,
+        block_keys=block_keys,
+        job_id=job_id,
+    )
+    photo = _photo_for_lesson(db, lesson=lesson, version=version, language=language, job_id=job_id)
+    if photo:
+        created.append(photo)
+    return created
+
+
+def _photo_for_lesson(
+    db: Session,
+    *,
+    lesson: Lesson,
+    version: LessonVersion,
+    language: str,
+    job_id: str | None,
+) -> dict[str, Any] | None:
+    """Attach one licence-checked photograph of the topic, when one exists."""
+    if settings.image_source != "web":
+        return None
+
+    from app.ai import web_images
+
+    try:
+        found = web_images.best_for_topic(lesson.topic, extra_terms=lesson.subject)
+        if found is None:
+            return None
+        data, mime = web_images.fetch(found)
+    except Exception as exc:  # noqa: BLE001 - a missing photo must not fail a lesson
+        logger.warning("topic photograph unavailable for %s: %s", lesson.topic, exc)
+        return None
+
+    db.execute(
+        delete(LessonAsset).where(
+            LessonAsset.lesson_id == lesson.id,
+            LessonAsset.kind == AssetKind.IMAGE.value,
+        )
+    )
+    storage = get_storage()
+    key = storage.save(data, content_type=mime)
+    db.add(
+        LessonAsset(
+            school_id=lesson.school_id,
+            lesson_id=lesson.id,
+            lesson_version_id=version.id,
+            block_key=None,
+            kind=AssetKind.IMAGE.value,
+            language_code=language,
+            storage_key=key,
+            mime_type=mime,
+            byte_size=len(data),
+            alt_text=found.description or found.title,
+            provider="wikimedia",
+            verified=False,
+            metadata_={
+                "credit": found.credit,
+                "licence": found.licence,
+                "author": found.author,
+                "source_page": found.page_url,
+                "caption": found.title,
+                "generated_for_job": job_id,
+            },
+        )
+    )
+    db.flush()
+    return {
+        "block_key": None,
+        "mime": mime,
+        "provider": "wikimedia",
+        "bytes": len(data),
+        "licence": found.licence,
+    }
+
+
+def _diagrams_for_blocks(
+    db: Session,
+    *,
+    lesson: Lesson,
+    version: LessonVersion,
+    language: str,
+    block_keys: list[str] | None,
+    job_id: str | None,
+) -> list[dict[str, Any]]:
     requested = set(block_keys or [])
     blocks = [
         block

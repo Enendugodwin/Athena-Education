@@ -206,6 +206,10 @@ def asset_out(asset: LessonAsset) -> dict[str, Any]:
         "provider": asset.provider,
         "verified": asset.verified,
         "verified_by": asset.verified_by,
+        "credit": (asset.metadata_ or {}).get("credit"),
+        "licence": (asset.metadata_ or {}).get("licence"),
+        "source_page": (asset.metadata_ or {}).get("source_page"),
+        "caption": (asset.metadata_ or {}).get("caption"),
         "created_at": iso(asset.created_at),
     }
 

@@ -2,7 +2,25 @@
 
 import type { LoginResponse, Me, TokenPair } from "@/lib/types";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/backend/api/v1";
+const EXPLICIT_BASE = process.env.NEXT_PUBLIC_API_BASE;
+const EXPLICIT_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN;
+
+// On Vercel there is no local API to proxy to, so an absolute origin is required.
+// Locally the Next rewrite keeps everything same-origin.
+export const API_BASE =
+  EXPLICIT_BASE ?? (EXPLICIT_ORIGIN ? `${EXPLICIT_ORIGIN}/api/v1` : "/backend/api/v1");
+
+/**
+ * Absolute API origin.
+ *
+ * Used for uploads even in development: the Next rewrite proxy returns 500 on
+ * multi-megabyte multipart bodies (reproduced at 18 MB), so uploads bypass it.
+ */
+export const API_ORIGIN =
+  EXPLICIT_ORIGIN ??
+  (typeof window !== "undefined"
+    ? `${window.location.protocol}//${window.location.hostname}:8000`
+    : "http://localhost:8000");
 
 const ACCESS_KEY = "athena.access";
 const REFRESH_KEY = "athena.refresh";
@@ -157,8 +175,84 @@ function safeJson(text: string): unknown {
   }
 }
 
-export async function login(email: string, password: string, schoolId?: string): Promise<LoginResponse> {
-  const body = await api<LoginResponse>("/auth/login", {
+/**
+ * Upload a file with progress and an absolute URL.
+ *
+ * `fetch` cannot report upload progress and the Next rewrite proxy returns 500 on
+ * large multipart bodies, so uploads use XHR against the API origin directly. The
+ * caller gets byte-level progress and a precise failure reason.
+ */
+export function uploadWithProgress<T>(
+  path: string,
+  form: FormData,
+  handlers: {
+    onProgress?: (percent: number) => void;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+  } = {},
+): Promise<T> {
+  const { onProgress, signal, timeoutMs = 300000 } = handlers;
+
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_ORIGIN}/api/v1${path}`, true);
+    const token = getAccessToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.timeout = timeoutMs;
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      const text = xhr.responseText ?? "";
+      let payload: unknown = null;
+      try {
+        payload = text ? JSON.parse(text) : null;
+      } catch {
+        payload = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve((payload ?? {}) as T);
+        return;
+      }
+      const error = (payload as { error?: { code?: string; message?: string } })?.error;
+      reject(
+        new ApiError(
+          error?.message ??
+            (xhr.status === 413
+              ? "That file is larger than the server accepts."
+              : `Upload failed (${xhr.status}).`),
+          error?.code ?? "upload_failed",
+          xhr.status,
+        ),
+      );
+    };
+
+    xhr.onerror = () =>
+      reject(
+        new ApiError(
+          "The upload could not reach the server. Check the connection and try again.",
+          "network",
+          0,
+        ),
+      );
+    xhr.ontimeout = () =>
+      reject(new ApiError("The upload timed out before the server replied.", "timeout", 0));
+    xhr.onabort = () => reject(new ApiError("Upload cancelled.", "aborted", 0));
+
+    if (signal) {
+      signal.addEventListener("abort", () => xhr.abort(), { once: true });
+    }
+
+    xhr.send(form);
+  });
+}
+
+export async function login(email: string, password: string, schoolId?: string): Promise<LoginResponse> {  const body = await api<LoginResponse>("/auth/login", {
     method: "POST",
     body: { email, password, ...(schoolId ? { school_id: schoolId } : {}) },
   });

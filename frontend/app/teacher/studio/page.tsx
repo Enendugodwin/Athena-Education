@@ -7,8 +7,8 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
-import { api } from "@/lib/api";
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Progress, Select, Spinner, Textarea } from "@/components/ui";
+import { api, uploadWithProgress } from "@/lib/api";
 import { useToast } from "@/lib/toast";
 import type { AiJob, LanguageSummary } from "@/lib/types";
 import { useResource } from "@/lib/useResource";
@@ -41,6 +41,7 @@ function StudioInner() {
   const [elapsed, setElapsed] = React.useState(0);
   const [uploading, setUploading] = React.useState(false);
   const [uploadResult, setUploadResult] = React.useState<Record<string, unknown> | null>(null);
+  const [uploadPercent, setUploadPercent] = React.useState(0);
   const [selectedLanguages, setSelectedLanguages] = React.useState<string[]>(["yo", "fr"]);
 
   const { data: languages } = useResource<{ languages: LanguageSummary[] }>(() => api("/languages"));
@@ -123,8 +124,13 @@ function StudioInner() {
     const form = new FormData(event.currentTarget);
     setUploading(true);
     setUploadResult(null);
+    setUploadPercent(0);
     try {
-      const result = await api<Record<string, unknown>>("/uploads", { form });
+      // Straight to the API: the Next proxy returns 500 on multi-megabyte
+      // multipart bodies (reproduced at 18 MB).
+      const result = await uploadWithProgress<Record<string, unknown>>("/uploads", form, {
+        onProgress: setUploadPercent,
+      });
       setUploadResult(result);
       toast.success("Material processed", "Open the draft lesson to review the extracted structure.");
       if (typeof result.job_id === "string") setJobId(result.job_id);

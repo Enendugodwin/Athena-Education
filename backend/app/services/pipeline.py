@@ -197,10 +197,28 @@ def handle_document_structuring(db: Session, job: AiJob) -> dict[str, Any]:
             )
         )
 
+    # Uploaded material deserves the same treatment as generated lessons: a
+    # labelled diagram where the structure allows it, plus a topic photograph.
+    diagram_job = jobs.submit(
+        db,
+        kind="diagram_generation",
+        payload={
+            "lesson_id": str(lesson.id),
+            "lesson_version_id": str(lesson.current_version_id),
+            "language": lesson.source_language,
+        },
+        school_id=job.school_id,
+        user_id=job.created_by,
+        entity_type="lesson",
+        entity_id=str(lesson.id),
+        dispatch_now=True,
+    )
+
     return {
         "lesson_id": str(lesson.id),
         "warnings": outcome.data.get("warnings", []),
         "injection_flags": payload.get("injection_flags", []),
+        "diagram_job_id": str(diagram_job.id),
     }
 
 

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.deps import CurrentPrincipal, DbSession, TeacherOrAdmin, require_roles
-from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.core.errors import AppError, Conflict, Forbidden, NotFound, ValidationFailed
 from app.models.base import AssetKind, LessonStatus, UserRole, VariantStatus
 from app.models.identity import ClassEnrollment, SchoolClass, Student
 from app.models.learning import Assessment, MasteryRecord
@@ -646,8 +646,10 @@ def upload_lesson(
 
     data = file.file.read(settings.upload_max_bytes + 1)
     if len(data) > settings.upload_max_bytes:
-        raise ValidationFailed(
-            f"File is larger than the {settings.upload_max_bytes // (1024 * 1024)} MB limit"
+        raise AppError(
+            f"File is larger than the {settings.upload_max_bytes // (1024 * 1024)} MB limit",
+            code="file_too_large",
+            status_code=413,
         )
     if not data:
         raise ValidationFailed("The uploaded file is empty")

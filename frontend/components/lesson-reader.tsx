@@ -148,6 +148,16 @@ export function LessonReader({
   const audioAsset = content.assets.find((asset) => asset.kind === "audio");
   const captionAsset = content.assets.find((asset) => asset.kind === "captions");
 
+  // One photograph of the topic, licence-checked, shown above the lesson body with
+  // its attribution. Diagrams stay separate and labelled.
+  const topicPhoto = React.useMemo(
+    () =>
+      content.assets.find(
+        (asset) => asset.kind === "image" && !asset.block_key && asset.url,
+      ),
+    [content.assets],
+  );
+
   // Images are attached to the block they illustrate; a block without one still
   // renders its written description rather than an empty frame.
   const diagramByBlock = React.useMemo(() => {
@@ -258,6 +268,29 @@ export function LessonReader({
         ) : null}
 
         <div className="space-y-6">
+          {topicPhoto?.url ? (
+            <figure className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+              <img
+                src={topicPhoto.url}
+                alt={topicPhoto.alt_text ?? content.title}
+                className="max-h-72 w-full bg-slate-100 object-cover"
+                loading="lazy"
+              />
+              <figcaption className="border-t border-line px-4 py-2 text-xs text-muted">
+                {topicPhoto.caption ? <span className="text-ink">{topicPhoto.caption}. </span> : null}
+                {topicPhoto.credit ? `Photo: ${topicPhoto.credit}` : "Photograph"}
+                {topicPhoto.source_page ? (
+                  <>
+                    {" · "}
+                    <a href={topicPhoto.source_page} className="underline" target="_blank" rel="noreferrer">
+                      source
+                    </a>
+                  </>
+                ) : null}
+              </figcaption>
+            </figure>
+          ) : null}
+
           {content.blocks.map((block) => (
             <div
               key={block.block_key}

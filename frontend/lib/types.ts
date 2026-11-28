@@ -132,6 +132,10 @@ export interface Translation {
 }
 
 export interface LessonAsset {
+  credit?: string | null;
+  licence?: string | null;
+  source_page?: string | null;
+  caption?: string | null;
   id: string;
   lesson_id: string;
   block_key: string | null;

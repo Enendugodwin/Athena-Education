@@ -23,7 +23,12 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     public_api_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
-    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+    # Preview deployments get a fresh *.vercel.app hostname per commit, so the
+    # origin is matched by pattern rather than enumerated.
+    cors_origin_regex: str | None = r"^https://([a-z0-9-]+\.)*vercel\.app$"
 
     # ---- database ----
     database_url: str = "postgresql+psycopg://athena_app:athena_app_pw@localhost:5432/athena"
@@ -104,6 +109,18 @@ class Settings(BaseSettings):
     image_base_url: str = "https://api.openai.com/v1"
     image_model: str = "gpt-image-1"
     image_size: str = "1024x1024"
+
+    # Photographs from the open web. Diagrams are always rendered locally as SVG
+    # (free, labelable); this only adds real photographs, licence-checked.
+    image_source: Literal["none", "web", "hosted"] = "web"
+    web_image_width: int = 1024
+    web_image_max_bytes: int = 6 * 1024 * 1024
+    # Wikimedia requires a descriptive agent with contact details: generic agents
+    # are rejected with 403. Set your own contact here before deployment.
+    web_image_user_agent: str = (
+        "AthenaEducation/1.0 (https://github.com/Enendugodwin/Athena-Education; " 
+        "+contact: admin@athena.example.org) httpx/0.29"
+    )
 
     opencode_in_price_per_1k: float = 0.00012
     opencode_out_price_per_1k: float = 0.00048

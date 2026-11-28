@@ -1,4 +1,4 @@
-﻿"""Test fixtures.
+"""Test fixtures.
 
 The suite runs against a real PostgreSQL database (``athena_test``) created from
 the real Alembic migrations, with the API connected as the RLS-enforced
@@ -29,6 +29,9 @@ os.environ["RLS_ENABLED"] = "true"
 os.environ["RATE_LIMIT_REQUESTS"] = "100000"
 os.environ["STORAGE_LOCAL_ROOT"] = str(BACKEND / "var" / "test-uploads")
 
+# Web image search is disabled: no test may depend on Wikimedia being reachable.
+os.environ["IMAGE_SOURCE"] = "none"
+
 # Tests must never reach a paid or external provider. The suite runs entirely on
 # the deterministic offline engine and the lexical hashing embedder.
 for _provider_key in (
@@ -38,6 +41,7 @@ for _provider_key in (
     "GOOGLE_API_KEY",
     "DEEPSEEK_API_KEY",
     "OLLAMA_BASE_URL",
+    "IMAGE_API_KEY",
 ):
     os.environ[_provider_key] = ""
 

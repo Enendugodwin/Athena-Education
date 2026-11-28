@@ -556,6 +556,14 @@ export default function TeacherLessonPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
+                        {(asset.kind === "diagram" || asset.kind === "image") && asset.url ? (
+                          <img
+                            src={asset.url}
+                            alt={asset.alt_text ?? "Lesson image"}
+                            className="h-16 w-24 rounded border border-line bg-white object-contain"
+                            loading="lazy"
+                          />
+                        ) : null}
                         {asset.verified ? <Badge tone="success">verified</Badge> : <Badge>unverified</Badge>}
                         {asset.url ? (
                           <a href={asset.url} className="text-sm font-medium text-brand-700 underline" target="_blank" rel="noreferrer">
