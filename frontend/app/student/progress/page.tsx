@@ -32,7 +32,7 @@ export default function ProgressPage() {
   const chartData = React.useMemo(
     () =>
       (data?.records ?? []).map((record) => ({
-        topic: record.topic.length > 22 ? `${record.topic.slice(0, 22)}â€¦` : record.topic,
+        topic: record.topic.length > 22 ? `${record.topic.slice(0, 22)}…` : record.topic,
         mastery: Math.round(record.mastery_score * 100),
         level: record.level,
       })),
@@ -57,7 +57,7 @@ export default function ProgressPage() {
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <Stat label="Topics tracked" value={data.records.length} />
-            <Stat label="Average mastery" value={average === null ? "â€”" : percent(average)} />
+            <Stat label="Average mastery" value={average === null ? "—" : percent(average)} />
             <Stat
               label="Topics to revisit"
               value={data.records.filter((r) => r.level === "foundational").length}
@@ -69,7 +69,7 @@ export default function ProgressPage() {
             <Card>
               <CardHeader
                 title="Mastery by topic"
-                description="0â€“39% foundational Â· 40â€“69% guided practice Â· 70%+ advanced"
+                description="0–39% foundational · 40–69% guided practice · 70%+ advanced"
               />
               <CardBody>
                 {chartData.length === 0 ? (
@@ -153,7 +153,7 @@ export default function ProgressPage() {
                           />
                         </div>
                         <p className="mt-1 text-xs text-muted">
-                          {record.attempts} attempt(s) Â· next review {dateLabel(record.next_review_at)}
+                          {record.attempts} attempt(s) · next review {dateLabel(record.next_review_at)}
                         </p>
                       </li>
                     ))}

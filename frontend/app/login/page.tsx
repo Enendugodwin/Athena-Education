@@ -86,7 +86,7 @@ function LoginScreen() {
           </h1>
           <p className="mt-5 max-w-md text-base text-brand-100">
             Generate a lesson once, then teach it in 149 registered languages and adapt it for
-            blind, Deaf, non-speaking and multiply-disabled learners â€” with human review before
+            blind, Deaf, non-speaking and multiply-disabled learners — with human review before
             anything is published.
           </p>
           <ul className="mt-10 space-y-3 text-sm text-brand-100">
@@ -105,8 +105,8 @@ function LoginScreen() {
           </ul>
         </div>
         <p className="text-xs text-brand-200">
-          â€œNo learner should be excluded because of their language, disability, learning pace or
-          access to technology.â€
+          “No learner should be excluded because of their language, disability, learning pace or
+          access to technology.”
         </p>
       </section>
 

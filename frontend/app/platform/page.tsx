@@ -51,7 +51,7 @@ export default function PlatformOverview() {
             <Stat
               label="AI jobs"
               value={overview.data.ai_jobs.total}
-              hint={`${overview.data.ai_jobs.failed} failed Â· $${overview.data.ai_jobs.cost_usd.toFixed(4)}`}
+              hint={`${overview.data.ai_jobs.failed} failed · $${overview.data.ai_jobs.cost_usd.toFixed(4)}`}
             />
           </div>
 
@@ -90,7 +90,7 @@ export default function PlatformOverview() {
                         <tr key={job.id}>
                           <Td className="font-medium">{job.kind.replace(/_/g, " ")}</Td>
                           <Td>
-                            {job.provider ?? "â€”"}
+                            {job.provider ?? "—"}
                             {job.degraded ? <Badge tone="warning" className="ml-2">degraded</Badge> : null}
                           </Td>
                           <Td>
@@ -124,7 +124,7 @@ export default function PlatformOverview() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-muted">Checkingâ€¦</p>
+                    <p className="text-sm text-muted">Checking…</p>
                   )}
                 </CardBody>
               </Card>

@@ -102,13 +102,13 @@ export function ClassesManager() {
             <Card key={klass.id}>
               <CardHeader
                 title={klass.name}
-                description={`${klass.grade_level}${klass.subject_focus ? ` Â· ${klass.subject_focus}` : ""}`}
+                description={`${klass.grade_level}${klass.subject_focus ? ` · ${klass.subject_focus}` : ""}`}
                 action={<Badge tone="brand">join code {klass.join_code}</Badge>}
               />
               <CardBody className="space-y-3">
                 <p className="flex items-center gap-2 text-sm text-muted">
                   <Users className="h-4 w-4" aria-hidden />
-                  {klass.student_count ?? 0} enrolled Â· capacity {klass.capacity}
+                  {klass.student_count ?? 0} enrolled · capacity {klass.capacity}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="secondary" size="sm" onClick={() => void loadRoster(klass.id)}>
@@ -146,7 +146,7 @@ export function ClassesManager() {
                           event.target.value = "";
                         }}
                       >
-                        <option value="">Choose a learnerâ€¦</option>
+                        <option value="">Choose a learner…</option>
                         {(students.data ?? [])
                           .filter((student) => !roster.some((row) => row.id === student.id))
                           .map((student) => (

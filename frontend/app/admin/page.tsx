@@ -88,7 +88,7 @@ export default function AdminOverviewPage() {
                       />
                     </div>
                     <p className="text-sm text-muted">
-                      {sustainability.data.inventory.shortage_lines} line(s) below need Â·{" "}
+                      {sustainability.data.inventory.shortage_lines} line(s) below need ·{" "}
                       {sustainability.data.inventory.units_held} units held
                     </p>
                     <div className="rounded-lg bg-success-50 px-3 py-2 text-sm text-green-900">
@@ -102,7 +102,7 @@ export default function AdminOverviewPage() {
                     </div>
                   </>
                 ) : (
-                  <p className="text-sm text-muted">Loadingâ€¦</p>
+                  <p className="text-sm text-muted">Loading…</p>
                 )}
                 <ButtonLink href="/admin/sustainability" variant="secondary" size="sm">
                   <Recycle className="h-4 w-4" aria-hidden /> Sustainability report

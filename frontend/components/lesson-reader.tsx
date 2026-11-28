@@ -26,7 +26,7 @@ function BlockView({ block, image }: { block: Block; image?: LessonAsset }) {
         ) : null}
         <ul className="list-disc space-y-1 pl-6">
           {items.map((item, index) => (
-            <li key={index}>{item.replace(/^[-â€¢]\s*/, "")}</li>
+            <li key={index}>{item.replace(/^[-\u2022]\s*/, "")}</li>
           ))}
         </ul>
       </section>
@@ -308,7 +308,7 @@ export function LessonReader({
           <Card>
             <CardHeader
               title="Check your understanding"
-              description="You can answer with a keyboard, touch, a switch or your symbol board â€” no microphone needed."
+              description="You can answer with a keyboard, touch, a switch or your symbol board — no microphone needed."
             />
             <CardBody>
               <ul className="space-y-2">

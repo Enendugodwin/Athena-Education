@@ -310,7 +310,7 @@ export function LoadingBlock({ label = "Loading" }: { label?: string }) {
   return (
     <div role="status" aria-live="polite" className="flex items-center gap-3 px-5 py-8 text-sm text-muted">
       <Spinner className="h-4 w-4" />
-      <span>{label}â€¦</span>
+      <span>{label}…</span>
     </div>
   );
 }

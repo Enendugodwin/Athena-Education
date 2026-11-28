@@ -89,7 +89,7 @@ export default function StudentDashboard() {
             />
             <Stat
               label="Average mastery"
-              value={averageMastery === null ? "â€”" : percent(averageMastery)}
+              value={averageMastery === null ? "—" : percent(averageMastery)}
               tone={averageMastery !== null && averageMastery < 0.4 ? "danger" : "neutral"}
             />
             <Stat
@@ -129,7 +129,7 @@ export default function StudentDashboard() {
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-ink">{item.message}</p>
                             <p className="mt-0.5 text-xs text-muted">
-                              {item.topic ? `${item.topic} Â· ` : ""}
+                              {item.topic ? `${item.topic} · ` : ""}
                               {item.reason}
                             </p>
                           </div>
@@ -166,8 +166,8 @@ export default function StudentDashboard() {
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-ink">{lesson.title}</p>
                             <p className="text-xs text-muted">
-                              {lesson.subject} Â· {lesson.grade_level}
-                              {lesson.due_date ? ` Â· due ${dateLabel(lesson.due_date)}` : ""}
+                              {lesson.subject} · {lesson.grade_level}
+                              {lesson.due_date ? ` · due ${dateLabel(lesson.due_date)}` : ""}
                             </p>
                           </div>
                           <ButtonLink
@@ -211,7 +211,7 @@ export default function StudentDashboard() {
                 <CardBody>
                   <p className="text-sm text-muted">
                     Downloaded lessons stay on this device. Anything you submit offline syncs
-                    automatically â€” and ATHENA only says â€œsyncedâ€ once the server confirms it.
+                    automatically — and ATHENA only says “synced” once the server confirms it.
                   </p>
                   <div className="mt-3">
                     <ButtonLink href="/student/offline" variant="secondary" size="sm">
