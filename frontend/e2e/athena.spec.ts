@@ -150,6 +150,56 @@ test.describe("ATHENA end-to-end", () => {
   });
 });
 
+test.describe("images and messaging", () => {
+  test("a lesson shows a real labelled diagram, not just a description", async ({ page }) => {
+    await signIn(page, ACCOUNTS.studentBlind);
+    await page.goto("/student/lessons");
+    await page.getByRole("link", { name: "Open lesson" }).first().click();
+
+    const figure = page.locator("figure").first();
+    await expect(figure).toBeVisible();
+    const image = figure.locator("img");
+    await expect(image).toBeVisible();
+    const alt = await image.getAttribute("alt");
+    expect(alt, "the image must carry a text alternative").toBeTruthy();
+    expect((alt ?? "").length).toBeGreaterThan(20);
+
+    // The picture actually decodes in the browser rather than 404ing.
+    await expect
+      .poll(async () => image.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  });
+
+  test("a teacher posts to the class room and a learner reads it", async ({ page, browser }) => {
+    await signIn(page, ACCOUNTS.teacher);
+    await page.goto("/teacher/messages");
+    await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
+
+    const composer = page.getByLabel("Message");
+    await expect(composer).toBeVisible({ timeout: 30_000 });
+    const text = `Bring your science book tomorrow. ${Date.now()}`;
+    await composer.fill(text);
+    await page.getByRole("button", { name: /^Send$/ }).click();
+    await expect(page.getByText(text)).toBeVisible({ timeout: 20_000 });
+
+    const learnerContext = await browser.newContext();
+    const learnerPage = await learnerContext.newPage();
+    await signIn(learnerPage, ACCOUNTS.studentDeaf);
+    await learnerPage.goto("/student/messages");
+    await expect(learnerPage.getByText(text)).toBeVisible({ timeout: 30_000 });
+    await learnerContext.close();
+  });
+
+  test("a learner has no way to message another learner", async ({ page }) => {
+    await signIn(page, ACCOUNTS.studentDeaf);
+    await page.goto("/student/messages");
+    await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
+    // No "start conversation" control and no learner picker exist for learners.
+    await expect(page.getByLabel("Direct with a learner")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Start conversation/i })).toHaveCount(0);
+  });
+});
+
 test.describe("accessibility checks", () => {
   for (const [label, path, account] of [
     ["login page", "/login", null],

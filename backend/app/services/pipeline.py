@@ -15,7 +15,7 @@ from app.core.errors import NotFound, ProviderUnavailable
 from app.models.ai import AiJob
 from app.models.base import AssetKind, LessonStatus, VariantStatus
 from app.models.lesson import Lesson, LessonAsset, LessonTranslation, LessonVersion
-from app.services import jobs, lessons, translations
+from app.services import chat_translation, imaging, jobs, lessons, translations
 from app.services.storage import get_storage
 
 WORDS_PER_MINUTE = 150
@@ -114,6 +114,25 @@ def handle_lesson_generation(db: Session, job: AiJob) -> dict[str, Any]:
             dispatch_now=True,
         )
         result["translation_job_id"] = str(translation_job.id)
+
+    # Every lesson gets real, labelled images for its diagram blocks. SVG needs no
+    # provider, so this is cheap and deterministic; a hosted model is used instead
+    # when the deployment configures one.
+    diagram_job = jobs.submit(
+        db,
+        kind="diagram_generation",
+        payload={
+            "lesson_id": str(lesson.id),
+            "lesson_version_id": str(lesson.current_version_id),
+            "language": lesson.source_language,
+        },
+        school_id=job.school_id,
+        user_id=job.created_by,
+        entity_type="lesson",
+        entity_id=str(lesson.id),
+        dispatch_now=True,
+    )
+    result["diagram_job_id"] = str(diagram_job.id)
 
     return result
 
@@ -460,8 +479,27 @@ def _ts(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:06.3f}"
 
 
+def handle_diagram_generation(db: Session, job: AiJob) -> dict[str, Any]:
+    return imaging.handle_diagram_generation(db, job)
+
+
+def handle_chat_translation(db: Session, job: AiJob) -> dict[str, Any]:
+    from app.models.chat import ChatMessage, ChatRoom
+
+    payload = job.input or {}
+    message = db.get(ChatMessage, uuid.UUID(str(payload.get("message_id"))))
+    if message is None:
+        raise NotFound("Message not found")
+    room = db.get(ChatRoom, message.room_id)
+    if room is None:
+        raise NotFound("Conversation not found")
+    return chat_translation.translate_message(db, message=message, room=room, actor_id=job.created_by)
+
+
 HANDLERS: dict[str, Callable[[Session, AiJob], dict[str, Any]]] = {
+    "chat_translation": handle_chat_translation,
     "lesson_generation": handle_lesson_generation,
+    "diagram_generation": handle_diagram_generation,
     "document_structuring": handle_document_structuring,
     "translation": handle_translation,
     "audio_generation": handle_audio_generation,

@@ -1,4 +1,4 @@
-﻿"""Learning sessions, offline lesson bundles and signed asset delivery."""
+"""Learning sessions, offline lesson bundles and signed asset delivery."""
 
 from __future__ import annotations
 
@@ -171,7 +171,9 @@ def get_asset(token: str) -> StreamingResponse:
     if not storage.exists(key):
         raise NotFound("Asset not found")
     data = storage.read(key)
-    if key.endswith(".vtt"):
+    if key.endswith(".svg"):
+        media_type = "image/svg+xml"
+    elif key.endswith(".vtt"):
         media_type = "text/vtt"
     elif key.endswith(".mp3"):
         media_type = "audio/mpeg"

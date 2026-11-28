@@ -1,4 +1,4 @@
-﻿"""Asynchronous job submission and execution.
+"""Asynchronous job submission and execution.
 
 One ledger (``ai_jobs``) for every long-running operation. Celery is the default
 backend; ``JOB_BACKEND=inline`` runs the same code path in a worker thread for
@@ -31,6 +31,8 @@ JOB_KINDS = {
     "audio_generation",
     "simplified_explanation",
     "transcript_generation",
+    "diagram_generation",
+    "chat_translation",
 }
 
 

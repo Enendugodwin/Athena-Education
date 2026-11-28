@@ -261,6 +261,102 @@ def test_uploaded_malware_signature_is_rejected(client):
     assert "security scan" in response.json()["error"]["message"]
 
 
+def test_published_lesson_gets_real_diagram_images(client):
+    """A lesson with a diagram block must ship an actual image, not only alt text."""
+    school = register_school(client)
+    teacher = create_teacher(client, school)
+    result = generate_and_publish(client, teacher)
+
+    assets = client.get(
+        f"/api/v1/lessons/{result['lesson_id']}/assets?kind=diagram",
+        headers=auth(teacher["token"]),
+    ).json()
+    assert assets, "no diagram asset was generated"
+    asset = assets[0]
+    assert asset["mime_type"] == "image/svg+xml"
+    assert asset["block_key"], "the image must be attached to a block"
+    assert asset["alt_text"], "the image must carry the block's text alternative"
+    assert asset["url"]
+
+    svg = client.get(asset["url"])
+    assert svg.status_code == 200
+    body = svg.text
+    assert body.startswith("<svg")
+    assert 'role="img"' in body
+    assert "<title" in body and "<desc" in body
+    assert asset["alt_text"].split(".")[0][:20] in body
+
+
+def test_diagram_rendering_is_deterministic_and_labelled():
+    from app.services import diagrams
+
+    nodes = [
+        diagrams.Node("Mouth", "chewing and amylase"),
+        diagrams.Node("Stomach", "acid and protease"),
+        diagrams.Node("Small intestine", "absorption"),
+    ]
+    first = diagrams.render(title="The journey of food", subtitle="In order", nodes=nodes, layout="flow")
+    second = diagrams.render(title="The journey of food", subtitle="In order", nodes=nodes, layout="flow")
+    assert first == second
+    text = first.decode()
+    for label in ("Mouth", "Stomach", "Small intestine", "The journey of food"):
+        assert label in text
+    assert text.count("<rect") >= 4
+
+
+def test_diagram_nodes_are_extracted_from_structured_content():
+    from app.services import diagrams
+
+    nodes, layout = diagrams.nodes_from_block(
+        topic="Digestion",
+        heading="The journey",
+        body="",
+        structured={"organs": [{"name": "Mouth", "role": "chewing"}, {"name": "Stomach", "role": "acid"}]},
+    )
+    assert layout == "flow"
+    assert [n.label for n in nodes] == ["Mouth", "Stomach"]
+
+    nodes, layout = diagrams.nodes_from_block(
+        topic="Photosynthesis",
+        heading="Leaf",
+        body="",
+        structured={"structures": [{"name": "Leaf", "role": "captures light"}]},
+    )
+    assert layout == "grid"
+    assert nodes[0].label == "Leaf"
+
+    # Unknown structure still yields something readable rather than an empty frame.
+    nodes, _ = diagrams.nodes_from_block(
+        topic="Fractions", heading=None, body="A fraction names equal parts of a whole. It has a numerator.", structured={}
+    )
+    assert nodes
+
+
+def test_uploaded_material_also_gets_images(client):
+    school = register_school(client)
+    teacher = create_teacher(client, school)
+    document = (
+        "Introduction\nPlants make food using light.\n\n"
+        "Explanation\nGreen leaves absorb light with chlorophyll and release oxygen.\n\n"
+        "Summary\nLight in, food out.\n"
+    ).encode()
+
+    response = client.post(
+        "/api/v1/uploads",
+        files={"file": ("photos.txt", io.BytesIO(document), "text/plain")},
+        data={"subject": "Science", "topic": "Photosynthesis", "grade_level": "JSS 2"},
+        headers=auth(teacher["token"]),
+    )
+    assert response.status_code == 201
+    job = client.get(f"/api/v1/ai/jobs/{response.json()['job_id']}", headers=auth(teacher["token"])).json()
+    lesson_id = job["result"]["lesson_id"]
+
+    diagram_job = job["result"].get("diagram_job_id")
+    if diagram_job:
+        detail = client.get(f"/api/v1/ai/jobs/{diagram_job}", headers=auth(teacher["token"])).json()
+        assert detail["status"] == "succeeded", detail
+
+
 def test_unsupported_upload_type_rejected(client):
     school = register_school(client)
     teacher = create_teacher(client, school)

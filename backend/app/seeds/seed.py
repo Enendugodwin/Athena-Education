@@ -540,7 +540,11 @@ def seed_lessons(db, ctx) -> list:
                 actor_id=ctx["teacher"].id,
             )
             for translation in results:
-                if translation.language_code in {"fr", "yo"}:
+                # Only a real model produces a translation that may be approved.
+                # The offline engine substitutes glossary terms and leaves the rest
+                # in the source language; approving that would hand learners a
+                # hybrid they cannot read. It stays in the review queue instead.
+                if translation.provider != "offline-demo":
                     translation_service.review_translation(
                         db,
                         translation=translation,

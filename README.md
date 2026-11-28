@@ -11,6 +11,22 @@ redistribute surplus educational resources instead of wasting them.
 > "No learner should be excluded because of their language, disability, learning
 > pace or access to technology."
 
+
+---
+
+## Screenshots
+
+<img src="docs/screenshots/09-lesson-with-diagram.png" width="820" alt="A lesson with a labelled diagram and its text description">
+
+One lesson, rendered for a learner who needs the diagram described in words — the
+picture and the description ship together.
+
+| Learner | Teacher | School admin | Platform |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/08-student-dashboard.png" width="200" alt="Learner dashboard"> | <img src="docs/screenshots/04-lesson-editor.png" width="200" alt="Lesson editor"> | <img src="docs/screenshots/17-redistribution-recommendations.png" width="200" alt="Redistribution"> | <img src="docs/screenshots/20-language-registry.png" width="200" alt="Language registry"> |
+
+[All 22 screenshots with captions →](docs/SCREENSHOTS.md)
+
 ---
 
 ## What actually works (verified, not asserted)
@@ -23,6 +39,8 @@ redistribute surplus educational resources instead of wasting them.
 | Asynchronous translation jobs + deterministic QA gates | Working | `test_translations.py` |
 | Human translation review before learners see a variant | Working | `test_translations.py` |
 | Accessible learner reader (text alternatives, read-aloud, captions) | Working | e2e `athena.spec.ts` |
+| Labelled diagram images for every diagram block | Working | `test_lessons.py`, e2e |
+| Teacher-to-class and teacher-to-learner messaging | Working | `test_chat.py`, e2e |
 | AAC symbol board, text-only answering, no microphone | Working | e2e `athena.spec.ts` |
 | Adaptive mastery, re-teach generation, interventions | Working | `test_assessment.py` |
 | Offline lesson bundles + idempotent submission sync | Working | `test_assessment.py`, e2e |
@@ -175,6 +193,8 @@ docs/               architecture, API, security, deployment, demonstration
 - [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, RLS design, privacy rules
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environments, Docker, scaling, backups
 - [`docs/DEMO.md`](docs/DEMO.md) — the six required workflows, step by step
+- [`docs/IMAGES.md`](docs/IMAGES.md) — how diagrams are generated, rendered and made accessible
+- [`docs/MESSAGING.md`](docs/MESSAGING.md) — class and direct chat rooms, and the safety boundary
 - [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — provider configuration, gateway requirements, privacy tiers
 - [`docs/TESTING.md`](docs/TESTING.md) — suites, what they prove, and what is not covered
 

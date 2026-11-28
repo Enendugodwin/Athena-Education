@@ -98,6 +98,13 @@ class Settings(BaseSettings):
     opencode_embedding_model: str = "text-embedding-3-small"
     opencode_user_agent: str = "athena/1.0"
     opencode_usage_url: str = "https://opencode.ai/inference/go/v1/usage"
+    # ---- hosted image generation (optional; SVG diagrams are the default) ----
+    image_provider: Literal["none", "openai", "opencode"] = "none"
+    image_api_key: str | None = None
+    image_base_url: str = "https://api.openai.com/v1"
+    image_model: str = "gpt-image-1"
+    image_size: str = "1024x1024"
+
     opencode_in_price_per_1k: float = 0.00012
     opencode_out_price_per_1k: float = 0.00048
 

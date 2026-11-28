@@ -15,6 +15,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  MessagesSquare,
   Recycle,
   Settings,
   Sparkles,
@@ -43,6 +44,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: "/student", label: "Dashboard", icon: LayoutDashboard, roles: ["student"] },
   { href: "/student/lessons", label: "My lessons", icon: BookOpen, roles: ["student"] },
+  { href: "/student/messages", label: "Messages", icon: MessagesSquare, roles: ["student"] },
   { href: "/student/tutor", label: "AI tutor", icon: Sparkles, roles: ["student"] },
   { href: "/student/progress", label: "My progress", icon: BarChart3, roles: ["student"] },
   { href: "/student/accessibility", label: "My accessibility", icon: Accessibility, roles: ["student"] },
@@ -53,6 +55,7 @@ const NAV: NavItem[] = [
   { href: "/teacher/studio", label: "Lesson studio", icon: Sparkles, roles: ["teacher"] },
   { href: "/teacher/classes", label: "Classes", icon: GraduationCap, roles: ["teacher"] },
   { href: "/teacher/students", label: "Learners", icon: Users, roles: ["teacher"] },
+  { href: "/teacher/messages", label: "Messages", icon: MessagesSquare, roles: ["teacher"] },
   { href: "/teacher/translations", label: "Translations", icon: Languages, roles: ["teacher"] },
   { href: "/teacher/performance", label: "Performance", icon: BarChart3, roles: ["teacher"] },
 

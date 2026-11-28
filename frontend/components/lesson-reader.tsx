@@ -1,15 +1,15 @@
-﻿"use client";
+"use client";
 
 import { Check, Download, MessageSquare, Pause, Play, Volume2 } from "lucide-react";
 import * as React from "react";
 
 import { Badge, Button, Card, CardBody, CardHeader, Progress } from "@/components/ui";
 import { useAccessibility, useReadAloud } from "@/lib/a11y";
-import type { Block, LessonContent } from "@/lib/types";
+import type { Block, LessonAsset, LessonContent } from "@/lib/types";
 import { useToast } from "@/lib/toast";
 
 
-function BlockView({ block }: { block: Block }) {
+function BlockView({ block, image }: { block: Block; image?: LessonAsset }) {
   const alt = (block.accessibility?.alt_text as string | undefined) ?? null;
   const longDescription = (block.accessibility?.long_description as string | undefined) ?? null;
   const structured = block.structured ?? {};
@@ -42,6 +42,14 @@ function BlockView({ block }: { block: Block }) {
         <figcaption id={`${block.block_key}-fig`} className="text-sm font-semibold text-brand-900">
           {block.heading ?? "Diagram description"}
         </figcaption>
+        {image ? (
+          <img
+            src={image.url ?? ""}
+            alt={image.alt_text ?? alt ?? block.heading ?? "Lesson diagram"}
+            className="mt-3 w-full rounded-lg border border-brand-200 bg-white"
+            loading="lazy"
+          />
+        ) : null}
         <p className="mt-2 text-sm text-slate-800">{block.body}</p>
         {alt ? (
           <div className="mt-3 rounded border border-brand-200 bg-white p-3">
@@ -76,11 +84,33 @@ function BlockView({ block }: { block: Block }) {
                 {key.replace(/_/g, " ")}
               </dt>
               <dd className="text-ink">
-                {Array.isArray(value)
-                  ? value.map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item))).join(", ")
-                  : typeof value === "object"
-                    ? JSON.stringify(value)
-                    : String(value)}
+                {Array.isArray(value) ? (
+                  <ul className="space-y-1">
+                    {value.map((item, index) => (
+                      <li key={index}>
+                        {typeof item === "object" && item !== null ? (
+                          <span>
+                            <span className="font-medium">
+                              {String((item as Record<string, unknown>).name ?? "")}
+                            </span>
+                            {item && (item as Record<string, unknown>).role ? (
+                              <span className="text-slate-600">
+                                {" — "}
+                                {String((item as Record<string, unknown>).role)}
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          String(item)
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : typeof value === "object" && value !== null ? (
+                  String(JSON.stringify(value))
+                ) : (
+                  String(value)
+                )}
               </dd>
             </div>
           ))}
@@ -117,6 +147,18 @@ export function LessonReader({
 
   const audioAsset = content.assets.find((asset) => asset.kind === "audio");
   const captionAsset = content.assets.find((asset) => asset.kind === "captions");
+
+  // Images are attached to the block they illustrate; a block without one still
+  // renders its written description rather than an empty frame.
+  const diagramByBlock = React.useMemo(() => {
+    const map: Record<string, LessonAsset> = {};
+    for (const asset of content.assets) {
+      if ((asset.kind === "diagram" || asset.kind === "image") && asset.block_key && asset.url) {
+        map[asset.block_key] = asset;
+      }
+    }
+    return map;
+  }, [content.assets]);
 
   React.useEffect(() => {
     return () => stop();
@@ -224,7 +266,7 @@ export function LessonReader({
               tabIndex={-1}
               className="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4"
             >
-              <BlockView block={block} />
+              <BlockView block={block} image={diagramByBlock[block.block_key]} />
             </div>
           ))}
         </div>

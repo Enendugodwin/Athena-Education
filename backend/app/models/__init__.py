@@ -1,6 +1,7 @@
 """Model registry - importing this module registers every table on ``Base.metadata``."""
 
 from app.models.ai import AiJob, AiProvider, PromptVersion, TranslationReview
+from app.models.chat import ChatMessage, ChatRoom
 from app.models.identity import (
     AuditLog,
     ClassEnrollment,
@@ -35,6 +36,8 @@ from app.models.lesson import (
 from app.models.resource import Inventory, Resource, ResourceTransfer, SustainabilityEvent
 
 __all__ = [
+    "ChatMessage",
+    "ChatRoom",
     "AiJob",
     "AiProvider",
     "PromptVersion",
