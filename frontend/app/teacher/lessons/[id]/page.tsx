@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
+import { AssessmentBuilder } from "@/components/assessment-builder";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Input, LoadingBlock, PageHeader, Select, Textarea } from "@/components/ui";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { api } from "@/lib/api";
@@ -580,7 +581,19 @@ export default function TeacherLessonPage() {
 
         <TabsContent value="assessment">
           <Card>
-            <CardHeader title="Assessment" description="Answer keys are never sent to learners." />
+            <CardHeader
+              title="Assessment"
+              description="Answer keys are never sent to learners."
+              action={
+                <AssessmentBuilder
+                  lessonId={lessonId}
+                  subject={data.subject}
+                  topic={data.topic}
+                  language={data.source_language}
+                  onCreated={reload}
+                />
+              }
+            />
             <CardBody>
               {data.assessments.length === 0 ? (
                 <EmptyState title="No assessment yet" description="Generate a lesson to get a starter assessment." />

@@ -67,6 +67,57 @@ def test_student_view_hides_answer_key(client):
     assert all("correct_answer" in item for item in as_teacher.json()["items"])
 
 
+def test_teacher_can_create_an_assessment_manually(client):
+    school = register_school(client)
+    teacher = create_teacher(client, school)
+    lesson = generate_and_publish(client, teacher)
+
+    response = client.post(
+        "/api/v1/assessments",
+        json={
+            "lesson_id": lesson["lesson_id"],
+            "title": "Manual check",
+            "topic": "photosynthesis",
+            "subject": "Science",
+            "language_code": "en",
+            "difficulty": "standard",
+            "duration_minutes": 15,
+            "items": [
+                {
+                    "item_type": "multiple_choice",
+                    "prompt": "Which gas is released?",
+                    "options": ["Oxygen", "Nitrogen"],
+                    "correct_answer": {"value": "Oxygen"},
+                    "explanation": "Oxygen is released.",
+                    "topic_tag": "outputs",
+                },
+                {
+                    "item_type": "short_answer",
+                    "prompt": "Name the green pigment.",
+                    "correct_answer": {"keywords": ["chlorophyll"]},
+                    "topic_tag": "chlorophyll",
+                },
+            ],
+        },
+        headers=auth(teacher["token"]),
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert len(body["items"]) == 2
+    assert body["items"][0]["correct_answer"]["value"] == "Oxygen"
+
+    # The learner view of the same assessment must not include answers.
+    student = create_student(client, school)
+    client.post(
+        f"/api/v1/lessons/{lesson['lesson_id']}/assign",
+        json={"student_id": student["student_id"]},
+        headers=auth(teacher["token"]),
+    )
+    as_student = client.get(f"/api/v1/assessments/{body['id']}", headers=auth(student["token"]))
+    assert as_student.status_code == 200
+    assert all("correct_answer" not in item for item in as_student.json()["items"])
+
+
 def test_grading_and_mastery_update(client):
     school = register_school(client)
     teacher = create_teacher(client, school)

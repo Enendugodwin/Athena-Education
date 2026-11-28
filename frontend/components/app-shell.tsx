@@ -65,6 +65,7 @@ const NAV: NavItem[] = [
 
   { href: "/platform", label: "Overview", icon: LayoutDashboard, roles: ["platform_admin"] },
   { href: "/platform/schools", label: "Schools", icon: Building2, roles: ["platform_admin"] },
+  { href: "/platform/users", label: "Users", icon: Users, roles: ["platform_admin"] },
   { href: "/platform/languages", label: "Languages", icon: Languages, roles: ["platform_admin"] },
   { href: "/platform/providers", label: "AI providers", icon: Cpu, roles: ["platform_admin"] },
   { href: "/platform/jobs", label: "Jobs", icon: ListChecks, roles: ["platform_admin"] },
