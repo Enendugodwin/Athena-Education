@@ -183,6 +183,43 @@ def test_unapproved_translation_falls_back_to_source_language(client):
     assert body["title"] == lesson.get("title", body["title"])
 
 
+def test_auto_translate_follow_up_job_is_actually_dispatched(client):
+    """A generation job that requests translations must queue work, not park it.
+
+    The follow-up was previously submitted with dispatch disabled and nothing ever
+    dispatched it, so translations sat in ``queued`` forever.
+    """
+    seed_languages()
+    school = register_school(client)
+    teacher = create_teacher(client, school)
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "subject": "Science",
+            "topic": "photosynthesis",
+            "grade_level": "JSS 2",
+            "objectives": ["Explain the process"],
+            "language": "en",
+            "auto_translate": ["yo"],
+        },
+        headers=auth(teacher["token"]),
+    )
+    assert response.status_code == 202
+    job = client.get(f"/api/v1/ai/jobs/{response.json()['job_id']}", headers=auth(teacher["token"]))
+    assert job.json()["status"] == "succeeded"
+    lesson_id = job.json()["result"]["lesson_id"]
+
+    translations = client.get(
+        f"/api/v1/lessons/{lesson_id}/translations", headers=auth(teacher["token"])
+    ).json()
+    assert translations, "the requested translation was never produced"
+    assert translations[0]["language_code"] == "yo"
+
+    follow_up = client.get(f"/api/v1/ai/jobs/{job.json()['result']['translation_job_id']}", headers=auth(teacher["token"]))
+    assert follow_up.json()["status"] == "succeeded", follow_up.json()
+
+
 def test_unknown_language_rejected(client):
     seed_languages()
     school = register_school(client)

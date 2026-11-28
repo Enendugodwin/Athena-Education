@@ -47,6 +47,7 @@ def handle_lesson_generation(db: Session, job: AiJob) -> dict[str, Any]:
         entity_type="lesson",
         entity_id=job.entity_id,
         job=job,
+        max_tokens=9000,
     )
 
     data = dict(outcome.data)
@@ -108,7 +109,9 @@ def handle_lesson_generation(db: Session, job: AiJob) -> dict[str, Any]:
             user_id=job.created_by,
             entity_type="lesson",
             entity_id=str(lesson.id),
-            dispatch_now=False,
+            # This handler *is* the worker: the follow-up must be dispatched here,
+            # because no request-scoped background task will do it.
+            dispatch_now=True,
         )
         result["translation_job_id"] = str(translation_job.id)
 
@@ -129,6 +132,7 @@ def handle_document_structuring(db: Session, job: AiJob) -> dict[str, Any]:
         user_id=job.created_by,
         entity_type="lesson",
         job=job,
+        max_tokens=9000,
     )
 
     data = dict(outcome.data)

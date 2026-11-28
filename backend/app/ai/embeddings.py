@@ -84,10 +84,19 @@ class HashingEmbeddingProvider:
 class OpenAIEmbeddingProvider:
     name = "openai"
 
-    def __init__(self) -> None:
-        self.api_key = settings.openai_api_key
-        self.base_url = settings.openai_base_url.rstrip("/")
-        self.model = settings.openai_embedding_model
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str | None = None,
+        name: str | None = None,
+    ) -> None:
+        self.api_key = api_key if api_key is not None else settings.openai_api_key
+        self.base_url = (base_url or settings.openai_base_url).rstrip("/")
+        self.model = model or settings.openai_embedding_model
+        if name:
+            self.name = name
         self.dimensions = 1536 if "3-" in self.model else settings.embedding_dimensions
 
     def available(self) -> bool:
@@ -95,7 +104,7 @@ class OpenAIEmbeddingProvider:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if not self.available():
-            raise ProviderError("openai embeddings are not configured", code="unconfigured")
+            raise ProviderError(f"{self.name} embeddings are not configured", code="unconfigured")
         with httpx.Client(timeout=settings.ai_request_timeout) as client:
             response = client.post(
                 f"{self.base_url}/embeddings",
@@ -108,7 +117,29 @@ class OpenAIEmbeddingProvider:
         return [item["embedding"] for item in body["data"]]
 
 
+class OpenCodeEmbeddingProvider(OpenAIEmbeddingProvider):
+    """OpenCode Go embeddings (OpenAI-shaped, different host)."""
+
+    name = "opencode"
+
+    def __init__(self) -> None:
+        super().__init__(
+            api_key=settings.opencode_api_key,
+            base_url=settings.opencode_embedding_base_url,
+            model=settings.opencode_embedding_model,
+            name="opencode",
+        )
+
+
 def get_embedding_provider():
+    """Prefer a real semantic model; fall back to the documented lexical hasher.
+
+    Chunk rows record which provider produced them, and retrieval filters on that
+    name, so switching providers never mixes incompatible vector spaces.
+    """
+    opencode = OpenCodeEmbeddingProvider()
+    if opencode.available():
+        return opencode
     openai = OpenAIEmbeddingProvider()
     if openai.available():
         return openai

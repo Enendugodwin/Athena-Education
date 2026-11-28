@@ -47,6 +47,8 @@ class OpenAIChatProvider:
         out_price: float = 0.0006,
         timeout: float | None = None,
         json_mode: bool = True,
+        extra_headers: dict[str, str] | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         self.name = name
         self.api_key = api_key
@@ -56,6 +58,10 @@ class OpenAIChatProvider:
         self.out_price = out_price
         self.timeout = timeout or settings.ai_request_timeout
         self.json_mode = json_mode
+        self.extra_headers = extra_headers or {}
+        # Only send this where the endpoint accepts it; strict OpenAI-compatible
+        # servers may reject unknown fields.
+        self.reasoning_effort = reasoning_effort
 
     def available(self) -> bool:
         return bool(self.api_key) or "localhost" in self.base_url or "127.0.0.1" in self.base_url
@@ -83,8 +89,10 @@ class OpenAIChatProvider:
         }
         if self.json_mode:
             payload["response_format"] = {"type": "json_object"}
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
 
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", **self.extra_headers}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
 
@@ -108,9 +116,30 @@ class OpenAIChatProvider:
 
         body = response.json()
         try:
-            content = body["choices"][0]["message"]["content"] or ""
+            choice = body["choices"][0]
+            message = choice.get("message") or {}
+            content = message.get("content") or ""
+            finish_reason = choice.get("finish_reason")
         except (KeyError, IndexError) as exc:
             raise ProviderError(f"{self.name} returned an unexpected body", code="bad_response") from exc
+
+        # Reasoning models can spend the whole budget on hidden deliberation and
+        # return truncated or empty content. Both are retryable with a bigger
+        # budget, and both must be reported precisely rather than as "bad JSON".
+        if finish_reason == "length":
+            raise ProviderError(
+                f"{self.name} truncated the response at max_tokens; raise the budget",
+                code="truncated",
+                retryable=True,
+            )
+        if not content.strip():
+            reasoning = message.get("reasoning_content") or message.get("reasoning") or ""
+            raise ProviderError(
+                f"{self.name} returned no content"
+                + (" (reasoning only)" if reasoning else ""),
+                code="empty_content",
+                retryable=True,
+            )
 
         usage_raw = body.get("usage") or {}
         input_tokens = int(usage_raw.get("prompt_tokens") or approximate_tokens(system + user))

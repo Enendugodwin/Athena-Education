@@ -80,7 +80,26 @@ class AIOutcome:
 def build_provider_chain(privacy_local_only: bool = False) -> list[LLMProvider]:
     chain: list[LLMProvider] = []
     for key in settings.ai_provider_order:
-        if key == "openai" and settings.openai_api_key:
+        if key == "opencode" and settings.opencode_api_key:
+            # The gateway wants one stable session per conversation and a client
+            # specific user agent. A fresh id per chain build gives one session
+            # per AI job, which is exactly one conversation.
+            chain.append(
+                OpenAIChatProvider(
+                    name="opencode",
+                    api_key=settings.opencode_api_key,
+                    base_url=settings.opencode_base_url,
+                    model=settings.opencode_model,
+                    in_price=settings.opencode_in_price_per_1k,
+                    out_price=settings.opencode_out_price_per_1k,
+                    extra_headers={
+                        "x-opencode-session": str(uuid.uuid4()),
+                        "User-Agent": settings.opencode_user_agent,
+                    },
+                    reasoning_effort="low",
+                )
+            )
+        elif key == "openai" and settings.openai_api_key:
             chain.append(
                 OpenAIChatProvider(
                     name="openai",
@@ -129,6 +148,13 @@ def provider_inventory() -> list[dict[str, Any]]:
     """What is configured right now - the honest source for the admin UI."""
     entries = []
     specs = [
+        (
+            "opencode",
+            "OpenCode Go (DeepSeek V4.1 Flash)",
+            bool(settings.opencode_api_key),
+            "external",
+            "llm,translation,embeddings",
+        ),
         ("openai", "OpenAI", bool(settings.openai_api_key), "external", "llm,translation,tts,asr,embeddings,vision"),
         ("anthropic", "Anthropic", bool(settings.anthropic_api_key), "external", "llm"),
         ("google", "Google Gemini", bool(settings.google_api_key), "external", "llm,vision,translation"),
@@ -205,7 +231,7 @@ class Orchestrator:
         entity_id: str | None = None,
         idempotency_key: str | None = None,
         privacy_local_only: bool = False,
-        max_tokens: int = 2400,
+        max_tokens: int = 6000,
         temperature: float = 0.2,
         job: AiJob | None = None,
     ) -> AIOutcome:
@@ -235,6 +261,12 @@ class Orchestrator:
         if settings.ai_mode == "offline":
             chain = []
 
+        # Reasoning models can consume the token budget with hidden deliberation.
+        # When a provider reports truncation we retry with more room rather than
+        # repeating an attempt that is guaranteed to fail the same way.
+        budget = max_tokens
+        max_budget = 16000
+
         for provider in chain:
             for attempt in range(settings.ai_max_retries + 1):
                 attempts += 1
@@ -245,7 +277,7 @@ class Orchestrator:
                         user=rendered["user"],
                         json_schema=prompt.output_schema,
                         temperature=temperature,
-                        max_tokens=max_tokens,
+                        max_tokens=budget,
                     )
                     _validate(result.data, REQUIRED_KEYS.get(task, []))
                     quality_flags.extend(_model_quality_flags(result.data, task))
@@ -253,6 +285,10 @@ class Orchestrator:
                 except ProviderError as exc:
                     last_error = f"{provider.name}: {exc.message}"
                     logger.warning("AI attempt failed", extra={"provider": provider.name, "task": task, "error": exc.message})
+                    if exc.code in {"truncated", "empty_content"} and budget < max_budget:
+                        budget = min(budget * 2, max_budget)
+                        quality_flags.append(f"budget_escalated:{budget}")
+                        continue
                     if not exc.retryable:
                         break
                     time.sleep(min(2**attempt * 0.4, 3.0))

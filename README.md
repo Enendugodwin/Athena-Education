@@ -34,11 +34,13 @@ redistribute surplus educational resources instead of wasting them.
 
 These are real limitations, recorded here rather than hidden:
 
-- **No language-model credential is configured in this environment.** ATHENA runs
-  its **offline content engine**: a curated demonstration content library plus
-  template logic. Every affected response carries `provider: "offline-demo"` and
-  `degraded: true`, and the UI labels it. Add `OPENAI_API_KEY` (or Anthropic,
-  Gemini, DeepSeek, or a self-hosted Ollama) to switch to real generation.
+- **Live generation is configured through OpenCode Go (`deepseek-v4.1-flash`).**
+  Lesson generation and translation now run against a real model, record tokens,
+  cost and latency, and store `degraded: false`. Without a key, ATHENA falls back
+  to its **offline content engine** (curated library plus templates) and labels
+  every affected response `provider: "offline-demo"`, `degraded: true`. See
+  `docs/PROVIDERS.md` — note the plan's intended use before sending production
+  learner traffic through it.
 - **No text-to-speech provider is configured**, so server-side audio generation
   fails with an explicit `provider_unavailable` error and a hint. Learners can
   still use the browser's own speech synthesis (works offline, no server call).
@@ -124,7 +126,7 @@ sides.
 ## Testing
 
 ```bash
-# backend: 91 tests, real PostgreSQL, real RLS
+# backend: 99 tests, real PostgreSQL, real RLS
 cd backend && .venv/Scripts/python -m pytest -q
 
 # frontend unit tests: 19 tests
@@ -173,6 +175,7 @@ docs/               architecture, API, security, deployment, demonstration
 - [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, RLS design, privacy rules
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environments, Docker, scaling, backups
 - [`docs/DEMO.md`](docs/DEMO.md) — the six required workflows, step by step
+- [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — provider configuration, gateway requirements, privacy tiers
 - [`docs/TESTING.md`](docs/TESTING.md) — suites, what they prove, and what is not covered
 
 ## Licence

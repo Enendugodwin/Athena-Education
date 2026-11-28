@@ -26,6 +26,11 @@ def retrieve(
     top_k: int | None = None,
 ) -> list:
     chunk_query = select(LessonChunk).where(LessonChunk.school_id == school_id)
+    # Never compare vectors produced by different embedding models.
+    from app.ai.embeddings import get_embedding_provider
+
+    provider = get_embedding_provider()
+    chunk_query = chunk_query.where(LessonChunk.embedding_model == provider.name)
     if lesson_id:
         chunk_query = chunk_query.where(LessonChunk.lesson_id == lesson_id)
     else:
@@ -42,7 +47,6 @@ def retrieve(
     preferred = [c for c in chunks if c.language_code == language]
     pool = preferred or chunks
 
-    provider = get_embedding_provider()
     query_vector = provider.embed([question])[0]
 
     titles = {

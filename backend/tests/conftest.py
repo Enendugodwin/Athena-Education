@@ -29,6 +29,18 @@ os.environ["RLS_ENABLED"] = "true"
 os.environ["RATE_LIMIT_REQUESTS"] = "100000"
 os.environ["STORAGE_LOCAL_ROOT"] = str(BACKEND / "var" / "test-uploads")
 
+# Tests must never reach a paid or external provider. The suite runs entirely on
+# the deterministic offline engine and the lexical hashing embedder.
+for _provider_key in (
+    "OPENCODE_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GOOGLE_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "OLLAMA_BASE_URL",
+):
+    os.environ[_provider_key] = ""
+
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

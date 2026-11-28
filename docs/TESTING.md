@@ -4,7 +4,7 @@
 
 | Suite | Command | Count | What it proves |
 | --- | --- | --- | --- |
-| Backend (pytest) | `cd backend && .venv/Scripts/python -m pytest` | 91 | API contracts, tenant isolation against real PostgreSQL RLS, translation QA, grading, adaptivity, resources, uploads |
+| Backend (pytest) | `cd backend && .venv/Scripts/python -m pytest` | 99 | API contracts, tenant isolation against real PostgreSQL RLS, translation QA, grading, adaptivity, resources, uploads |
 | Frontend unit (vitest) | `cd frontend && npx vitest run` | 19 | Formatting rules, design-system accessibility contracts (labels, roles, busy state) |
 | End-to-end (Playwright) | `cd frontend && npx playwright test` | 10 | The six required workflows, plus axe-core and keyboard-only navigation |
 | Load (k6) | `k6 run tests/load/k6-smoke.js` | — | Read-path latency under a ramping classroom-start profile |

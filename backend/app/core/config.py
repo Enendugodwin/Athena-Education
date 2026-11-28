@@ -1,4 +1,4 @@
-﻿"""Application configuration.
+"""Application configuration.
 
 Every setting is environment driven; nothing is hardcoded per-deployment.
 See ``.env.example`` for documentation of each variable.
@@ -61,8 +61,10 @@ class Settings(BaseSettings):
 
     # ---- AI ----
     ai_mode: Literal["live", "offline", "auto"] = "auto"
-    ai_provider_order: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["openai", "anthropic", "google", "deepseek"])
-    ai_request_timeout: float = 60.0
+    ai_provider_order: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["opencode", "openai", "anthropic", "google", "deepseek"]
+    )
+    ai_request_timeout: float = 120.0
     ai_max_retries: int = 2
 
     openai_api_key: str | None = None
@@ -84,6 +86,20 @@ class Settings(BaseSettings):
     deepseek_api_key: str | None = None
     deepseek_base_url: str = "https://api.deepseek.com/v1"
     deepseek_model: str = "deepseek-chat"
+
+    # ---- OpenCode Go (OpenAI-compatible gateway) ----
+    # Text generation requires a stable `x-opencode-session` per conversation,
+    # and a client-specific User-Agent; the gateway rejects generic HTTP-library
+    # agents and session-less requests.
+    opencode_api_key: str | None = None
+    opencode_base_url: str = "https://opencode.ai/inference/go/v1"
+    opencode_embedding_base_url: str = "https://opencode.ai/inference/go/openai/v1"
+    opencode_model: str = "deepseek-v4.1-flash"
+    opencode_embedding_model: str = "text-embedding-3-small"
+    opencode_user_agent: str = "athena/1.0"
+    opencode_usage_url: str = "https://opencode.ai/inference/go/v1/usage"
+    opencode_in_price_per_1k: float = 0.00012
+    opencode_out_price_per_1k: float = 0.00048
 
     ollama_base_url: str | None = None
     ollama_model: str = "llama3.1"
@@ -130,6 +146,8 @@ class Settings(BaseSettings):
 
     def configured_llm_providers(self) -> list[str]:
         available: list[str] = []
+        if self.opencode_api_key:
+            available.append("opencode")
         if self.openai_api_key:
             available.append("openai")
         if self.anthropic_api_key:
