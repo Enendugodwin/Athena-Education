@@ -197,6 +197,7 @@ docs/               architecture, API, security, deployment, demonstration
 - [`docs/MESSAGING.md`](docs/MESSAGING.md) — class and direct chat rooms, and the safety boundary
 - [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — provider configuration, gateway requirements, privacy tiers
 - [`docs/TESTING.md`](docs/TESTING.md) — suites, what they prove, and what is not covered
+- [`docs/REPOSITORY.md`](docs/REPOSITORY.md) — remote, SSH key, screenshot regeneration, release checklist
 
 ## Licence
 
