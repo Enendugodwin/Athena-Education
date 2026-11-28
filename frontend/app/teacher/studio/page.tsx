@@ -7,7 +7,7 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useToast } from "@/lib/toast";
 import type { AiJob, LanguageSummary } from "@/lib/types";
@@ -37,6 +37,8 @@ function StudioInner() {
   );
   const [jobId, setJobId] = React.useState<string | null>(null);
   const [job, setJob] = React.useState<AiJob | null>(null);
+  const [done, setDone] = React.useState(false);
+  const [elapsed, setElapsed] = React.useState(0);
   const [uploading, setUploading] = React.useState(false);
   const [uploadResult, setUploadResult] = React.useState<Record<string, unknown> | null>(null);
   const [selectedLanguages, setSelectedLanguages] = React.useState<string[]>(["yo", "fr"]);
@@ -277,12 +279,32 @@ function StudioInner() {
                     </p>
                   </fieldset>
 
-                  <div className="flex items-center gap-3">
-                    <Button type="submit" loading={isSubmitting || Boolean(job && job.status === "running")}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button type="submit" loading={isSubmitting || Boolean(jobId && !done)}>
                       <Sparkles className="h-4 w-4" aria-hidden /> Generate lesson
                     </Button>
-                    {job ? <Badge tone={job.status === "failed" ? "danger" : "info"}>{job.status}</Badge> : null}
+                    {jobId ? (
+                      <p className="flex items-center gap-2 text-sm text-muted" role="status" aria-live="polite">
+                        <Spinner className="h-3.5 w-3.5" />
+                        {job?.status === "queued"
+                          ? "Queued — waiting for a worker"
+                          : job?.status === "running"
+                            ? "Writing the lesson"
+                            : "Starting"}{" "}
+                        · {elapsed}s
+                      </p>
+                    ) : null}
+                    {job?.status === "failed" ? (
+                      <Badge tone="danger">{job.error_code ?? "failed"}</Badge>
+                    ) : null}
                   </div>
+                  {jobId && !done ? (
+                    <p className="text-xs text-muted">
+                      Generation usually takes 30–60 seconds. You can keep this tab open; the lesson
+                      opens automatically when it is ready. Translations then continue in the
+                      background.
+                    </p>
+                  ) : null}
                 </form>
               </CardBody>
             </Card>

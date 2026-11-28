@@ -65,7 +65,7 @@ class Settings(BaseSettings):
         default_factory=lambda: ["opencode", "openai", "anthropic", "google", "deepseek"]
     )
     ai_request_timeout: float = 120.0
-    ai_max_retries: int = 2
+    ai_max_retries: int = 3
 
     openai_api_key: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"

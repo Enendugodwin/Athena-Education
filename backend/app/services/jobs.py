@@ -35,6 +35,17 @@ JOB_KINDS = {
     "chat_translation",
 }
 
+# A teacher waiting to see their lesson must not sit behind a two-language
+# translation of somebody else's lesson. Batch work gets its own queue and its own
+# worker; everything a person is watching for stays on the interactive queue.
+BATCH_KINDS = {"translation"}
+INTERACTIVE_QUEUE = "athena"
+BATCH_QUEUE = "athena-batch"
+
+
+def queue_for(kind: str) -> str:
+    return BATCH_QUEUE if kind in BATCH_KINDS else INTERACTIVE_QUEUE
+
 
 def submit(
     db: Session,
@@ -94,11 +105,22 @@ def dispatch(job_id: uuid.UUID | str, school_id: uuid.UUID | str | None = None) 
         try:
             from app.workers.tasks import run_job
 
-            run_job.delay(job_id, school)
+            queue = queue_for(_kind_of(job_id, school) or "")
+            run_job.apply_async(args=[job_id, school], queue=queue)
             return
         except Exception as exc:  # pragma: no cover - broker unavailable
             logger.warning("Celery dispatch failed (%s); falling back to a local worker thread", exc)
     _executor.submit(execute_job, job_id, school)
+
+
+def _kind_of(job_id: str, school: str | None) -> str | None:
+    """Look up the job kind so it can be routed to the right queue."""
+    try:
+        with session_scope(school_id=school) as db:
+            job = db.get(AiJob, uuid.UUID(job_id))
+            return job.kind if job else None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def execute_job(job_id: str, school_id: str | None = None) -> dict[str, Any]:

@@ -49,12 +49,21 @@ gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4 -b 0.0.0.0:8000
 
 Health probe: `GET /health` (`200` when the database answers).
 
-Worker:
+Workers — two of them, on two queues:
 
 ```bash
+# interactive: lesson generation, diagrams, captions, chat translation
 celery -A app.workers.celery_app.celery_app worker \
-  --loglevel=info --concurrency=4 -Q athena
+  --loglevel=info --pool=solo -Q athena -n athena-interactive@%h
+
+# batch: lesson translation (a minute or more per language)
+celery -A app.workers.celery_app.celery_app worker \
+  --loglevel=info --pool=threads --concurrency=2 -Q athena-batch -n athena-batch@%h
 ```
+
+Queue routing is per job kind (`services/jobs.py:queue_for`). Running a single
+worker on a single queue is what makes lesson generation appear to hang behind a
+translation — see `docs/TROUBLESHOOTING.md`.
 
 Windows hosts: `--pool=solo` (prefork is unavailable). Beat (token purge) can be
 added with `celery -A … beat`.

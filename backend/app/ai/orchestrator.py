@@ -291,7 +291,12 @@ class Orchestrator:
                         continue
                     if not exc.retryable:
                         break
-                    time.sleep(min(2**attempt * 0.4, 3.0))
+                    # Network and DNS blips are common on school connections; give
+                    # them room to recover before falling back to a lesser provider.
+                    if exc.code in {"network", "timeout"}:
+                        time.sleep(min(1.5 * (2**attempt), 8.0))
+                    else:
+                        time.sleep(min(2**attempt * 0.4, 3.0))
                 except Exception as exc:  # noqa: BLE001 - provider boundary
                     last_error = f"{provider.name}: {exc}"
                     logger.exception("AI provider crashed", extra={"provider": provider.name})

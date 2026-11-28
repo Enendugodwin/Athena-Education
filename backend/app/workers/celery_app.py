@@ -29,6 +29,10 @@ celery_app.conf.update(
     task_time_limit=settings.job_timeout_seconds,
     task_soft_time_limit=settings.job_timeout_seconds - 30,
     broker_connection_retry_on_startup=True,
+    # Two queues: `athena` for work a person is waiting on, `athena-batch` for
+    # translation, which can take a minute per language. Dispatch picks the queue
+    # per job kind (see services/jobs.py:queue_for).
+    task_default_queue="athena",
     task_routes={
         "athena.run_job": {"queue": "athena"},
     },

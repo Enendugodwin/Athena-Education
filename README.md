@@ -198,6 +198,7 @@ docs/               architecture, API, security, deployment, demonstration
 - [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — provider configuration, gateway requirements, privacy tiers
 - [`docs/TESTING.md`](docs/TESTING.md) — suites, what they prove, and what is not covered
 - [`docs/REPOSITORY.md`](docs/REPOSITORY.md) — remote, SSH key, screenshot regeneration, release checklist
+- [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) — symptom, cause and fix for the failures seen in practice
 
 ## Licence
 
