@@ -104,12 +104,12 @@ def upgrade() -> None:
     )
     op.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO athena_app")
     op.execute(
-        "ALTER DEFAULT PRIVILEGES FOR ROLE athena IN SCHEMA public "
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO athena_app"
+        "DO $$ BEGIN EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public "
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO athena_app', current_user); END $$"
     )
     op.execute(
-        "ALTER DEFAULT PRIVILEGES FOR ROLE athena IN SCHEMA public "
-        "GRANT USAGE, SELECT ON SEQUENCES TO athena_app"
+        "DO $$ BEGIN EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public "
+        "GRANT USAGE, SELECT ON SEQUENCES TO athena_app', current_user); END $$"
     )
 
 
