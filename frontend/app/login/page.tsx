@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
-import { ApiError } from "@/lib/api";
+import { ApiError, apiOriginOverride, setApiOriginOverride } from "@/lib/api";
 import { homeForRole, useAuth } from "@/lib/auth";
 
 const schema = z.object({
@@ -34,6 +34,8 @@ function LoginScreen() {
   const params = useSearchParams();
   const [error, setError] = React.useState<string | null>(null);
   const [demoOpen, setDemoOpen] = React.useState(false);
+  const [showConnection, setShowConnection] = React.useState(false);
+  const [originDraft, setOriginDraft] = React.useState("");
 
   const {
     register,
@@ -122,6 +124,46 @@ function LoginScreen() {
           <Card className="mt-6">
             <form className="space-y-4 px-5 py-5" onSubmit={handleSubmit(onSubmit)} noValidate>
               {error ? <Alert tone="danger" title="Sign in failed">{error}</Alert> : null}
+
+              {showConnection ? (
+                <div className="rounded-lg border border-line bg-slate-50 p-3">
+                  <p className="text-xs text-muted">
+                    The app could not reach the education API. If its address changed, paste the new
+                    one here — this browser will use it from now on.
+                  </p>
+                  <Input
+                    className="mt-2"
+                    aria-label="API origin"
+                    placeholder="https://your-api-host"
+                    value={originDraft}
+                    onChange={(event) => setOriginDraft(event.target.value)}
+                  />
+                  <div className="mt-2 flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        setApiOriginOverride(originDraft);
+                        window.location.reload();
+                      }}
+                      disabled={!originDraft.trim()}
+                    >
+                      Use this address
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setApiOriginOverride(null);
+                        window.location.reload();
+                      }}
+                    >
+                      Reset
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
               <Field label="Email address" htmlFor="email" error={errors.email?.message} required>
                 <Input
                   id="email"

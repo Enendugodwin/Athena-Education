@@ -10,6 +10,47 @@ const EXPLICIT_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN;
 export const API_BASE =
   EXPLICIT_BASE ?? (EXPLICIT_ORIGIN ? `${EXPLICIT_ORIGIN}/api/v1` : "/backend/api/v1");
 
+const ORIGIN_OVERRIDE_KEY = "athena.apiOrigin";
+
+/** Read an operator override from this browser, if one was saved. */
+export function apiOriginOverride(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(ORIGIN_OVERRIDE_KEY);
+}
+
+/**
+ * Save a replacement API origin for this browser.
+ *
+ * The demo API is exposed through a tunnel whose hostname changes when it
+ * reconnects. Without this, every change would need a rebuild and redeploy;
+ * with it, the operator pastes the new origin once and reloads.
+ */
+export function setApiOriginOverride(origin: string | null): void {
+  if (typeof window === "undefined") return;
+  if (origin && origin.trim()) {
+    window.localStorage.setItem(ORIGIN_OVERRIDE_KEY, origin.trim().replace(/\/+$/, ""));
+  } else {
+    window.localStorage.removeItem(ORIGIN_OVERRIDE_KEY);
+  }
+}
+
+/** Absolute origin used for this request, honouring any override. */
+export function currentApiOrigin(): string {
+  return (
+    apiOriginOverride() ??
+    EXPLICIT_ORIGIN ??
+    (typeof window !== "undefined"
+      ? `${window.location.protocol}//${window.location.hostname}:8000`
+      : "http://localhost:8000")
+  );
+}
+
+/** Base URL for this request, honouring any override. */
+export function currentApiBase(): string {
+  if (apiOriginOverride()) return `${currentApiOrigin()}/api/v1`;
+  return API_BASE;
+}
+
 /**
  * Absolute API origin.
  *
@@ -84,7 +125,7 @@ async function refreshAccessToken(): Promise<boolean> {
   const refresh = getRefreshToken();
   if (!refresh) return false;
   try {
-    const response = await fetch(`${API_BASE}/auth/refresh`, {
+    const response = await fetch(`${currentApiBase()}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refresh }),
@@ -123,7 +164,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(`${currentApiBase()}${path}`, {
       method,
       headers,
       body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
@@ -195,7 +236,7 @@ export function uploadWithProgress<T>(
 
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_ORIGIN}/api/v1${path}`, true);
+    xhr.open("POST", `${currentApiOrigin()}/api/v1${path}`, true);
     const token = getAccessToken();
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.setRequestHeader("Accept", "application/json");

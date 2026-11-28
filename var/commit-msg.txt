@@ -1,0 +1,13 @@
+fix: repair mojibake in UI strings
+
+Several files had UTF-8 text decoded as CP1252 and saved again, so em dashes
+rendered as a three-character mojibake sequence and bullets became replacement
+characters.
+
+- replaced 36 mojibake sequences across 8 files with the characters they were
+  meant to be: em dash, en dash, curly quotes, middle dot, ellipsis
+- restored the bullet class in the objectives renderer, which had been reduced to
+  a replacement character and stopped matching list markers
+- added scripts/fix_mojibake.py so the repair is reproducible against any future
+  file, with a repair table that cannot accidentally match an empty string
+- typecheck and production build both clean
