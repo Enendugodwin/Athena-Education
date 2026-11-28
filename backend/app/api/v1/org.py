@@ -9,7 +9,14 @@ from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.deps import AdminOnly, CurrentPrincipal, DbSession, SchoolMemberAny, TeacherOrAdmin
+from app.core.deps import (
+    AdminOnly,
+    CurrentPrincipal,
+    DbSession,
+    SchoolMemberAny,
+    StudentOnly,
+    TeacherOrAdmin,
+)
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.security import hash_password, invite_code
 from app.models.base import ConsentType, UserRole
