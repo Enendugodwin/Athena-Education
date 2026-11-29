@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.base import BlockType
 
@@ -135,6 +135,20 @@ class ReviewRequest(BaseModel):
     checklist: dict = Field(default_factory=dict)
 
 
+class RubricCriterionIn(BaseModel):
+    description: str = Field(min_length=2, max_length=200)
+    points: float = Field(ge=0, le=100)
+    keywords: list[str] = Field(default_factory=list, max_length=20)
+    accepted_answers: list[str] = Field(default_factory=list, max_length=10)
+    match_mode: Literal["any", "all"] = "any"
+
+    @model_validator(mode="after")
+    def _criterion_has_match(self) -> RubricCriterionIn:
+        if not self.keywords and not self.accepted_answers:
+            raise ValueError("Each rubric criterion needs a keyword or accepted answer")
+        return self
+
+
 class AssessmentItemIn(BaseModel):
     item_type: Literal["multiple_choice", "short_answer", "true_false", "matching", "ordering"] = (
         "multiple_choice"
@@ -143,10 +157,19 @@ class AssessmentItemIn(BaseModel):
     stimulus: str | None = Field(default=None, max_length=4000)
     options: list[str] = Field(default_factory=list, max_length=12)
     correct_answer: dict = Field(default_factory=dict)
+    accepted_answers: list[str] = Field(default_factory=list, max_length=20)
+    rubric: list[RubricCriterionIn] = Field(default_factory=list, max_length=12)
+    partial_credit_policy: Literal["proportional", "all_or_nothing"] = "proportional"
     explanation: str | None = Field(default=None, max_length=2000)
     topic_tag: str | None = Field(default=None, max_length=200)
     points: float = Field(default=1.0, ge=0, le=100)
     accessibility: dict = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _rubric_points_match(self) -> AssessmentItemIn:
+        if self.rubric and abs(sum(row.points for row in self.rubric) - self.points) > 0.001:
+            raise ValueError("Rubric criterion points must add up to the question points")
+        return self
 
 
 class AssessmentCreate(BaseModel):
@@ -157,9 +180,28 @@ class AssessmentCreate(BaseModel):
     language_code: str = Field(default="en", max_length=16)
     difficulty: Literal["foundational", "standard", "advanced"] = "standard"
     passing_score: float = Field(default=0.6, ge=0, le=1)
+    quality_weight: float = Field(default=1.0, ge=0, le=1)
     duration_minutes: int = Field(default=20, ge=1, le=180)
     instructions: str | None = Field(default=None, max_length=2000)
     items: list[AssessmentItemIn] = Field(min_length=1, max_length=60)
+
+
+class AssessmentUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=300)
+    instructions: str | None = Field(default=None, max_length=2000)
+    quality_weight: float | None = Field(default=None, ge=0, le=1)
+    items: list[AssessmentItemIn] | None = Field(default=None, min_length=1, max_length=60)
+
+
+class AssessmentReviewIn(BaseModel):
+    decision: Literal["approved", "changes_requested"]
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def _changes_need_note(self) -> AssessmentReviewIn:
+        if self.decision == "changes_requested" and not (self.notes or "").strip():
+            raise ValueError("Add a short note describing the requested changes")
+        return self
 
 
 class SubmissionIn(BaseModel):

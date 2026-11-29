@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { Badge, Button, ButtonLink, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingBlock, PageHeader, Progress, Select } from "@/components/ui";
+import { VoiceInputButton } from "@/components/voice-input-button";
 import { api } from "@/lib/api";
 import { useAccessibility, useReadAloud } from "@/lib/a11y";
 import { queueSubmission } from "@/lib/offline";
@@ -36,6 +37,7 @@ function AssessmentInner() {
   const online = useOnline();
   const { speak } = useReadAloud();
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const [voiceUsed, setVoiceUsed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<{
     submission: Submission;
@@ -75,10 +77,16 @@ function AssessmentInner() {
   async function submit() {
     if (!assessment) return;
     setBusy(true);
+    const normalizedAnswers = Object.fromEntries(items.map((item) => {
+      const value = answers[item.id] ?? "";
+      return [item.id, item.item_type === "matching" || item.item_type === "ordering"
+        ? value.split(/[,;\n]/).map((part) => part.trim()).filter(Boolean)
+        : value];
+    })) as Record<string, string | string[]>;
     const payload = {
-      answers: Object.fromEntries(Object.entries(answers)) as Record<string, string>,
+      answers: normalizedAnswers,
       language_code: language ?? profile.language_code,
-      input_mode: profile.aac_enabled ? "aac" : profile.text_only_input ? "keyboard" : "keyboard",
+      input_mode: voiceUsed ? "voice" : profile.aac_enabled ? "aac" : "keyboard",
       accessibility_snapshot: {
         assessment_id: assessment.id,
         font_scale: profile.font_scale,
@@ -279,12 +287,14 @@ function AssessmentInner() {
                       rows={3}
                       value={answers[item.id] ?? ""}
                       onChange={(event) => setAnswer(item.id, event.target.value)}
-                      placeholder="Type your answer. You can also build it with the symbol board."
+                      placeholder={item.item_type === "matching" || item.item_type === "ordering"
+                        ? "Enter answers in order, separated by commas."
+                        : "Type your answer. You can also build it with the symbol board."}
                     />
                   )}
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap items-start gap-2">
                   <Button
                     type="button"
                     variant="ghost"
@@ -293,9 +303,18 @@ function AssessmentInner() {
                   >
                     <Volume2 className="h-3.5 w-3.5" aria-hidden /> Read question
                   </Button>
-                  {profile.aac_enabled && item.item_type !== "multiple_choice" ? (
+                  {profile.aac_enabled && item.item_type === "short_answer" ? (
                     <AacInline
                       onPick={(word) => setAnswer(item.id, `${answers[item.id] ?? ""} ${word}`.trim())}
+                    />
+                  ) : null}
+                  {profile.voice_input_enabled && item.item_type !== "multiple_choice" && item.item_type !== "true_false" ? (
+                    <VoiceInputButton
+                      language={language ?? profile.language_code}
+                      onTranscript={(text) => {
+                        setAnswer(item.id, `${answers[item.id] ?? ""} ${text}`.trim());
+                        setVoiceUsed(true);
+                      }}
                     />
                   ) : null}
                 </div>

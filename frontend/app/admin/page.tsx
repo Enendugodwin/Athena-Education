@@ -3,6 +3,7 @@
 import { AlertTriangle, BookOpen, Boxes, GraduationCap, Recycle, Users } from "lucide-react";
 import * as React from "react";
 
+import { EvidenceCharts } from "@/components/evidence-charts";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingBlock, PageHeader, Progress, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { InventoryLine, SustainabilitySummary } from "@/lib/types";
@@ -45,6 +46,8 @@ export default function AdminOverviewPage() {
             <Stat label="Published lessons" value={overview.data.counts.published_lessons} hint={`${overview.data.counts.draft_lessons} in draft`} />
             <Stat label="Classes" value={overview.data.counts.classes} />
           </div>
+
+          <EvidenceCharts />
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">

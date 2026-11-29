@@ -10,7 +10,8 @@ from app.ai.base import ProviderError, estimate_cost
 from app.ai.embeddings import HashingEmbeddingProvider, cosine, lexical_score
 from app.ai.offline_engine import generate_lesson, lookup, structure_document
 from app.ai.prompts import REGISTRY
-from app.core.security import hash_password, hash_opaque_token, verify_password
+from app.core.errors import ValidationFailed
+from app.core.security import hash_opaque_token, hash_password, verify_password
 from app.models.learning import AssessmentItem
 from app.services import extraction
 from app.services.grading import grade_item, grade_submission
@@ -47,6 +48,30 @@ def test_short_answer_uses_keyword_coverage():
     partial = grade_item(item, "chlorophyll")
     assert partial.correct is False
     assert 0 < partial.awarded < 1.0
+
+
+def test_short_answer_accepts_alternatives_and_weighted_rubric_partial_credit():
+    item = _item("short_answer", correct={"keywords": []}, points=3.0)
+    item.explanation = None
+    item.accepted_answers = ["A plant uses light to make glucose"]
+    item.rubric = [
+        {"description": "Names the pigment", "points": 1.0, "keywords": ["chlorophyll"], "accepted_answers": [], "match_mode": "any"},
+        {"description": "Explains light input", "points": 2.0, "keywords": ["light energy"], "accepted_answers": [], "match_mode": "any"},
+    ]
+    partial = grade_item(item, "Chlorophyll")
+    assert partial.awarded == 1.0
+    assert partial.points == 3.0
+    assert partial.correct is False
+    assert "1/3 points" in partial.feedback
+    full = grade_item(item, "A plant uses light to make glucose")
+    assert full.awarded == 3.0
+    assert full.correct is True
+
+
+def test_all_or_nothing_policy_does_not_award_partial_matching_credit():
+    item = _item("matching", correct={"pairs": [["sun", "star"], ["moon", "satellite"]]}, points=2.0)
+    item.partial_credit_policy = "all_or_nothing"
+    assert grade_item(item, ["star"]).awarded == 0
 
 
 def test_ordering_requires_exact_sequence():
@@ -93,10 +118,10 @@ def test_extraction_detects_injection():
 
 def test_text_extraction_builds_sections():
     text = (
-        "Introduction\nPlants need light.\n\n"
-        "Learning objectives\nName the inputs.\n\n"
-        "Summary\nLight in, food out.\n"
-    ).encode()
+        b"Introduction\nPlants need light.\n\n"
+        b"Learning objectives\nName the inputs.\n\n"
+        b"Summary\nLight in, food out.\n"
+    )
     doc = extraction.extract("lesson.txt", text)
     assert doc.characters > 0
     headings = [s["heading"] for s in doc.sections]
@@ -104,7 +129,7 @@ def test_text_extraction_builds_sections():
 
 
 def test_unsupported_binary_type_rejected():
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationFailed):
         extraction.extract("malware.exe", b"MZ\x90\x00")
 
 

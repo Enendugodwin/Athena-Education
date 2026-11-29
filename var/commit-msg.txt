@@ -1,37 +1,36 @@
-﻿feat: Education Intelligence module on the organizer datasets
+﻿feat: assessment review, attendance, rubrics and evidence dashboard
 
-Schema (6 tables): dataset_registry, country_catalog, indicator_catalog,
-education_observations, indicator_insights, analyst_queries. Aggregate national
-statistics, deliberately not tenant-scoped and never mixed with student records.
+Grading
+- rubrics with weighted criteria, accepted answers and proportional or
+  all-or-nothing partial credit
+- short answers match on normalised tokens, not raw substrings
 
-Ingestion
-- reusable CSV pipeline: encoding fallback, column verification, entity and
-  indicator normalisation, year and value parsing, duplicate detection
-- blank cells are skipped, never stored as zero (12,086 blanks preserved)
-- idempotent: unique (entity, indicator, year) with batched ON CONFLICT upsert,
-  which also fixed an N+1 import that could not finish over a remote database
-- blank country codes resolved from rows that carry one, otherwise flagged;
-  aggregates marked is_country=false so World never appears as a country
-- provenance per file: checksum, counts, missing values, duplicates, status
+Teacher approval
+- assessments move draft -> in_review -> approved/changes_requested -> published
+- learners can only load published assessments; edits reset to draft
+- answer keys and rubrics stay teacher-only
 
-Analytics and API
-- trends, comparisons (max 5, warns on mixed years), gender gaps (female - male,
-  only where both sexes have a value), deterministic insights carrying their
-  observation ids
-- /api/v1/education/* with role checks; import is platform-admin only
+Adaptive learning
+- mastery exposes thresholds, alpha and method; configurable via env
+- assessment quality weight and repeated-attempt discount recorded per update
 
-AI analyst
-- fixed pipeline: keyword -> indicator, catalogue match -> countries, regex ->
-  years, SQL -> observations, then the model only explains the computed facts.
-  With no observations it says so and returns no evidence, instead of estimating.
+Attendance and monitoring
+- daily class register with present/late/absent/excused; unmarked stays unmarked
+- recent study time and submissions shown separately from attendance
+- class-scoped access; RLS policy and tenant tests
 
-Frontend: /education dashboard with explore, gender equity, insights, analyst and
-data quality tabs, using the existing design system and Recharts.
+Accessibility and voice
+- optional browser voice input for tutor and written answers
+- quick-start accessibility presets; voice flag persisted per profile
 
-Imported for real: 12,913 rows -> 50,015 observations across 149 entities.
+Dashboards
+- Evidence & impact panel (observed indicators, solution map, 2030 baseline)
+  on teacher, school-admin and Education Intelligence pages
+- Education Intelligence: real dataset provenance in the quality tab,
+  consistent page rhythm, embedded evidence panel
+- school admins also see Attendance
 
-Two defects found by the new tests: the import guard used an Annotated form
-FastAPI ignores (any signed-in user could import), and the test harness did not
-truncate the new tables, which only affected tests.
-
-15 education tests pass.
+Docs and screenshots
+- README rebuilt around capabilities with 24 captioned screenshots
+- testing counts updated (155 backend, 20 unit, 14 e2e)
+- login form posts instead of risking credentials in a query string

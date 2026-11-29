@@ -11,8 +11,6 @@ from dataclasses import dataclass
 
 from app.models.learning import AssessmentItem
 
-STOPWORD_TOLERANCE = 0.5
-
 
 @dataclass
 class ItemResult:
@@ -28,47 +26,92 @@ class ItemResult:
 
 
 def _norm(value: object) -> str:
-    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+    text = re.sub(r"[^\w]+", " ", str(value or "").casefold(), flags=re.UNICODE)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _tokens(value: str) -> set[str]:
-    return {t for t in re.findall(r"[a-zà-ÿ0-9']+", value.lower()) if len(t) > 2}
+    return {t for t in _norm(value).split() if len(t) > 1}
+
+
+def _contains(answer: str, phrase: str) -> bool:
+    normal_answer, normal_phrase = f" {_norm(answer)} ", _norm(phrase)
+    return bool(normal_phrase) and f" {normal_phrase} " in normal_answer
 
 
 def grade_item(item: AssessmentItem, answer: object) -> ItemResult:
     expected = item.correct_answer or {}
-    given_text = "" if answer is None else (", ".join(answer) if isinstance(answer, list) else str(answer))
+    given_text = "" if answer is None else (
+        ", ".join(", ".join(str(part) for part in value) if isinstance(value, list) else str(value) for value in answer)
+        if isinstance(answer, list)
+        else str(answer)
+    )
+    aliases = list(item.accepted_answers or []) + list(expected.get("accepted_answers", []))
+    policy = getattr(item, "partial_credit_policy", "proportional")
 
     if item.item_type in {"multiple_choice", "true_false"}:
         expected_value = _norm(expected.get("value"))
         given_value = _norm(given_text)
-        correct = bool(expected_value) and expected_value == given_value
+        correct = bool(given_value) and given_value in {_norm(v) for v in [expected_value, *aliases] if v}
         feedback = item.explanation or ("Correct." if correct else "That option is not the best answer.")
         awarded = item.points if correct else 0.0
 
     elif item.item_type == "short_answer":
         keywords = [str(k).lower() for k in expected.get("keywords", [])]
-        alternative = _norm(expected.get("value"))
-        given_tokens = _tokens(given_text)
-        hits = sum(1 for k in keywords if k.lower() in given_text.lower() or k.lower() in given_tokens)
-        ratio = hits / len(keywords) if keywords else 0.0
-        correct = bool(given_text.strip()) and bool(
-            ratio >= STOPWORD_TOLERANCE or (alternative and alternative == _norm(given_text))
-        )
-        awarded = round(item.points * min(1.0, ratio if keywords else (1.0 if correct else 0.0)), 3)
-        if correct:
-            awarded = item.points
-        feedback = item.explanation or (
-            "Good - you named enough of the key ideas." if correct else "Include the key ideas from the lesson."
-        )
+        accepted = [*aliases, expected.get("value", "")]
+        exact_match = any(_norm(candidate) and _norm(candidate) == _norm(given_text) for candidate in accepted)
+        rubric = list(item.rubric or [])
+        met: list[str] = []
+        possible = 0.0
+        earned = 0.0
+        if rubric:
+            for criterion in rubric:
+                points = float(criterion.get("points", 0))
+                possible += points
+                phrase_hits = [
+                    _contains(given_text, phrase)
+                    for phrase in [*criterion.get("keywords", []), *criterion.get("accepted_answers", [])]
+                ]
+                mode = criterion.get("match_mode", "any")
+                criterion_met = bool(phrase_hits) and (all(phrase_hits) if mode == "all" else any(phrase_hits))
+                if criterion_met:
+                    earned += points
+                    met.append(str(criterion.get("description", "criterion")))
+            if exact_match:
+                earned = item.points
+            correct = bool(given_text.strip()) and earned >= item.points - 0.001
+            awarded = item.points if policy == "all_or_nothing" and not correct else earned
+            feedback = item.explanation or (
+                f"Rubric: {awarded:g}/{item.points:g} points. "
+                + (f"Met: {', '.join(met)}." if met else "Add the missing key idea(s).")
+            )
+        else:
+            hits = sum(1 for keyword in keywords if _contains(given_text, keyword))
+            ratio = hits / len(keywords) if keywords else 0.0
+            correct = bool(given_text.strip()) and (exact_match or (bool(keywords) and ratio >= 1.0))
+            awarded = item.points if exact_match else round(item.points * ratio, 3)
+            if policy == "all_or_nothing":
+                awarded = item.points if correct else 0.0
+            feedback = item.explanation or (
+                f"You earned {awarded:g}/{item.points:g} points from the accepted answers and key ideas."
+            )
 
     elif item.item_type == "matching":
         pairs = expected.get("pairs", [])
         given_pairs = answer if isinstance(answer, list) else []
-        matched = sum(1 for a, b in zip(given_pairs, pairs, strict=False) if _norm(a) == _norm(b))
+        matched = 0
+        for given, pair in zip(given_pairs, pairs, strict=False):
+            expected_value = pair[1] if isinstance(pair, (list, tuple)) and len(pair) > 1 else pair
+            if isinstance(given, (list, tuple)) and isinstance(pair, (list, tuple)):
+                is_match = len(given) > 1 and _norm(given[0]) == _norm(pair[0]) and _norm(given[1]) == _norm(pair[1])
+            else:
+                is_match = _norm(given) == _norm(expected_value)
+            matched += int(is_match)
         ratio = matched / len(pairs) if pairs else 0.0
         correct = ratio == 1.0
         awarded = round(item.points * ratio, 3)
+        if policy == "all_or_nothing":
+            awarded = item.points if correct else 0.0
         feedback = item.explanation or f"{matched} of {len(pairs)} pairs matched."
 
     elif item.item_type == "ordering":
@@ -88,7 +131,12 @@ def grade_item(item: AssessmentItem, answer: object) -> ItemResult:
         correct=correct,
         awarded=awarded,
         points=item.points,
-        expected=str(expected.get("value") or expected.get("keywords") or expected.get("sequence") or ""),
+        expected=str(
+            expected.get("value")
+            or expected.get("keywords")
+            or expected.get("sequence")
+            or [criterion.get("description") for criterion in (item.rubric or [])]
+        ),
         given=given_text,
         feedback=feedback,
         topic_tag=item.topic_tag,

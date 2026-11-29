@@ -85,3 +85,25 @@ export interface GenderGapPayload {
   latest?: GenderGapPoint | null;
   error?: string;
 }
+
+
+export interface EducationDataset {
+  dataset_name: string;
+  original_filename: string;
+  checksum: string;
+  record_count: number;
+  accepted_count: number;
+  rejected_count: number;
+  missing_value_count: number;
+  duplicate_count: number;
+  import_status: "pending" | "succeeded" | "partial" | "failed";
+  imported_at: string | null;
+  licence: string | null;
+  quality_report: {
+    missing_codes?: number;
+    unresolved_entities?: string[];
+    invalid_values?: string[];
+    columns?: string[];
+    missing_columns?: string[];
+  };
+}

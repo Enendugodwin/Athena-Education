@@ -8,23 +8,18 @@ adaptive re-teach) can be exercised without inventing production statistics.
 from __future__ import annotations
 
 import os
-import uuid
 
 from sqlalchemy import select, text
 
 from app.ai import offline_engine
-from app.core.config import settings
 from app.core.db import owner_session
 from app.core.security import hash_password, invite_code
 from app.models.base import (
-    BlockType,
     Capability,
     ConsentType,
-    LessonStatus,
     SupportLevel,
     TransferStatus,
     UserRole,
-    VariantStatus,
 )
 from app.models.identity import (
     ClassEnrollment,
@@ -514,7 +509,7 @@ def seed_lessons(db, ctx) -> list:
 
         items = (generated.get("assessment") or {}).get("items") or []
         if items:
-            assessment_service.create_assessment(
+            seeded_assessment = assessment_service.create_assessment(
                 db,
                 school_id=ctx["greenfield"].id,
                 created_by=ctx["teacher"].id,
@@ -526,6 +521,8 @@ def seed_lessons(db, ctx) -> list:
                 language_code="en",
                 instructions="Answer every question. You can use a keyboard, a symbol board, or select an option.",
             )
+            # Curated demo content is pre-reviewed; user-created assessments still start as drafts.
+            seeded_assessment.status = "published"
 
         version = db.get(LessonVersion, lesson.current_version_id)
         lesson_service.approve(db, lesson=lesson, version=version, approver_id=ctx["teacher"].id)

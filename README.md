@@ -1,206 +1,211 @@
 # ATHENA
 
-**Universal, AI-powered inclusive education platform.**
+**Inclusive, AI-powered education — from evidence to better teaching decisions.**
 
-One lesson. 100+ languages. Different learning abilities. Personalised teaching.
+ATHENA turns one canonical lesson into many localised, accessible learning experiences, checks what learners actually understood, helps teachers adapt, and lets schools reuse surplus materials instead of buying more. It also carries an **Education Intelligence** layer built on the four organizer datasets.
 
-ATHENA turns a single canonical lesson into many localised and accessible learning
-experiences, measures understanding, adapts the teaching, and helps schools
-redistribute surplus educational resources instead of wasting them.
+<img src="docs/screenshots/20-education-intelligence.png" width="900" alt="Education Intelligence dashboard with dataset KPIs, an evidence panel and indicator charts">
 
-> "No learner should be excluded because of their language, disability, learning
-> pace or access to technology."
+---
 
+## What the application does
+
+| Capability | What you can do | Where |
+| --- | --- | --- |
+| **Education intelligence** | Explore 50,015 observations across 11 indicators and 208 countries; compare countries, view trends, gender gaps and data-quality provenance | `/education` |
+| **Evidence & impact** | Switch between observed indicators, the solution map and a clearly labelled 2030 baseline | Dashboard panels |
+| **Grounded AI analyst** | Ask plain-language questions; answers are computed from stored observations and cite the year and unit | `/education` → AI analyst |
+| **Lesson studio** | Generate a structured lesson or upload existing material; edit blocks before publishing | `/teacher/studio` |
+| **Assessment review** | Draft → review → approve → publish, with answer keys kept from learners | `/teacher/assessments` |
+| **Robust grading** | Rubrics, accepted answers, proportional or all-or-nothing partial credit | Assessment builder |
+| **Transparent mastery** | Quality-weighted, repeat-aware mastery with configurable thresholds | `/teacher/performance` |
+| **Attendance** | Daily class register; unmarked stays unmarked, never assumed absent | `/teacher/attendance` |
+| **Inclusive learning** | Captions, transcripts, read-aloud, AAC symbol board, optional browser voice input, accessibility presets | `/student/accessibility` |
+| **Multilingual** | 149-language registry with per-capability support levels and human review | `/platform/languages` |
+| **Resource reuse** | Inventory, surplus matching, transfer approval, physical verification and a sustainability ledger | `/admin/*` |
+| **Tenant isolation** | PostgreSQL row-level security plus API authorisation tests | Backend |
 
 ---
 
 ## Screenshots
 
-<img src="docs/screenshots/09-lesson-with-diagram.png" width="820" alt="A lesson with a labelled diagram and its text description">
+### Evidence and intelligence
 
-One lesson, rendered for a learner who needs the diagram described in words — the
-picture and the description ship together.
+<img src="docs/screenshots/02-teacher-dashboard.png" width="820" alt="Teacher dashboard with KPIs, recent lessons, class performance and the Evidence and impact panel">
 
-| Learner | Teacher | School admin | Platform |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/08-student-dashboard.png" width="200" alt="Learner dashboard"> | <img src="docs/screenshots/04-lesson-editor.png" width="200" alt="Lesson editor"> | <img src="docs/screenshots/17-redistribution-recommendations.png" width="200" alt="Redistribution"> | <img src="docs/screenshots/20-language-registry.png" width="200" alt="Language registry"> |
+*Teacher dashboard: teaching state at a glance, with the Evidence & impact panel directly below the KPIs.*
 
-[All 22 screenshots with captions →](docs/SCREENSHOTS.md)
+<img src="docs/screenshots/20-education-intelligence.png" width="820" alt="Education Intelligence page with dataset KPIs and indicator evidence tabs">
 
----
+*Education Intelligence: 4 datasets, 50,015 observations, 208 countries, 11 indicators, with provenance and data-quality reporting.*
 
-## What actually works (verified, not asserted)
+### Teaching and assessment
 
-| Capability | Status | Evidence |
-| --- | --- | --- |
-| Canonical, versioned lesson model | Working | `backend/tests/test_lessons.py` |
-| AI lesson generation + teacher upload (PDF/DOCX/PPTX/TXT/images) | Working | `test_lessons.py`, `test_units.py` |
-| 149-language registry with per-capability support levels | Working | `test_translations.py` |
-| Asynchronous translation jobs + deterministic QA gates | Working | `test_translations.py` |
-| Human translation review before learners see a variant | Working | `test_translations.py` |
-| Accessible learner reader (text alternatives, read-aloud, captions) | Working | e2e `athena.spec.ts` |
-| Labelled diagram images for every diagram block | Working | `test_lessons.py`, e2e |
-| Teacher-to-class and teacher-to-learner messaging | Working | `test_chat.py`, e2e |
-| AAC symbol board, text-only answering, no microphone | Working | e2e `athena.spec.ts` |
-| Adaptive mastery, re-teach generation, interventions | Working | `test_assessment.py` |
-| Offline lesson bundles + idempotent submission sync | Working | `test_assessment.py`, e2e |
-| Resource inventory, matching, transfer approval, sustainability ledger | Working | `test_resources.py` |
-| Tenant isolation (API **and** PostgreSQL RLS) | Working | `test_isolation.py` |
-| WCAG 2.2 AA checks (axe-core, keyboard paths) | Working | e2e accessibility suite |
+<img src="docs/screenshots/03-lesson-studio.png" width="820" alt="Lesson studio with topic, grade, objectives, duration, difficulty and language controls">
 
-### Honest boundaries
+*Lesson Studio: generate from a topic or upload material you already teach.*
 
-These are real limitations, recorded here rather than hidden:
+<img src="docs/screenshots/04-lesson-editor.png" width="820" alt="Lesson editor showing content blocks and accessibility metadata">
 
-- **Live generation is configured through OpenCode Go (`deepseek-v4.1-flash`).**
-  Lesson generation and translation now run against a real model, record tokens,
-  cost and latency, and store `degraded: false`. Without a key, ATHENA falls back
-  to its **offline content engine** (curated library plus templates) and labels
-  every affected response `provider: "offline-demo"`, `degraded: true`. See
-  `docs/PROVIDERS.md` — note the plan's intended use before sending production
-  learner traffic through it.
-- **No text-to-speech provider is configured**, so server-side audio generation
-  fails with an explicit `provider_unavailable` error and a hint. Learners can
-  still use the browser's own speech synthesis (works offline, no server call).
-- **pgvector is not available on this host.** Embeddings are stored as
-  `double precision[]` and ranked with exact cosine similarity plus lexical
-  scoring. Retrieval is real; it is not an approximate-nearest-neighbour index.
-  See "Upgrading to pgvector" in `docs/DEPLOYMENT.md`.
-- **Sign language is never generated.** Assets stay at `unverified` until a
-  qualified human reviewer signs them off; the registry reports `none` until then.
-- **Auth is the built-in JWT provider**, not Supabase Auth. The adapter boundary
-  exists (`AUTH_PROVIDER`) but only `local` is implemented.
+*Lesson editor: every block is editable, including diagram text alternatives.*
+
+<img src="docs/screenshots/05-assessment-review.png" width="820" alt="Assessment review page showing draft state, questions, accepted answers and rubric">
+
+*Assessment review: answer keys and rubrics are checked before learners can see them.*
+
+<img src="docs/screenshots/07-performance.png" width="820" alt="Performance page showing mastery distribution, assessment averages and intervention recommendations">
+
+*Performance: mastery bands, real assessment averages, and an explicit explanation of how mastery is calculated.*
+
+<img src="docs/screenshots/06-attendance.png" width="820" alt="Attendance register with class and date selectors and per-learner attendance marks">
+
+*Attendance: a teacher-recorded register. Recent platform activity is shown separately and is never treated as attendance.*
+
+<img src="docs/screenshots/08-translations.png" width="820" alt="Translation review queue with quality checks and approval controls">
+
+*Translations: machine output waits for human review; quality checks flag changed numbers and missing blocks.*
+
+### Learning and accessibility
+
+<img src="docs/screenshots/11-student-dashboard.png" width="820" alt="Learner dashboard with lessons, progress and accessibility entry points">
+
+*Learner dashboard: assigned work, progress and accessibility settings in one place.*
+
+<img src="docs/screenshots/12-lesson-reader.png" width="820" alt="Lesson reader showing readable blocks and a diagram with a text description">
+
+*Lesson reader: content is readable, and diagrams always carry a written description.*
+
+<img src="docs/screenshots/13-assessment.png" width="820" alt="Assessment question page with options, answer field and read-aloud control">
+
+*Assessment: keyboard, touch or AAC; a microphone is never required.*
+
+<img src="docs/screenshots/14-accessibility.png" width="820" alt="Accessibility settings with quick presets, text size, contrast, captions and AAC options">
+
+*Accessibility: presets and individual controls can be combined for learners with multiple requirements.*
+
+<img src="docs/screenshots/15-ai-tutor.png" width="820" alt="AI tutor conversation grounded in approved lessons with citations">
+
+*AI tutor: answers only from assigned lessons, with citations and an explicit offline fallback.*
+
+### School operations
+
+<img src="docs/screenshots/16-school-overview.png" width="820" alt="School overview with teacher, learner, lesson and class counts, plus evidence panel">
+
+*School overview: teaching, learning and resource position for one school.*
+
+<img src="docs/screenshots/17-inventory.png" width="820" alt="Inventory page showing stock, need, condition and reorder levels">
+
+*Inventory: stock against real need, with condition and priority.*
+
+<img src="docs/screenshots/18-redistribution.png" width="820" alt="Redistribution page with recommended surplus matches and transfer states">
+
+*Redistribution: surplus matched to shortages. Nothing moves without approval and physical verification.*
+
+<img src="docs/screenshots/19-sustainability.png" width="820" alt="Sustainability page separating verified impact from projected impact">
+
+*Sustainability: verified impact is kept separate from projections.*
+
+### Platform
+
+<img src="docs/screenshots/22-language-registry.png" width="820" alt="Language registry listing languages with declared support levels">
+
+*Language registry: 149 languages, each with declared support levels. Sign language is reported as unavailable until verified by a human reviewer.*
+
+<img src="docs/screenshots/23-ai-providers.png" width="820" alt="AI provider inventory showing configured and unconfigured providers with privacy tiers">
+
+*AI providers: what is configured, what would leave the estate, and what is unavailable.*
+
+<img src="docs/screenshots/24-audit-log.png" width="820" alt="Audit log listing privileged actions with actors and timestamps">
+
+*Audit log: privileged actions are recorded.*
 
 ---
 
 ## Quick start
 
-### 1. Infrastructure
-
-PostgreSQL 17 and Redis are required. On Windows without Docker or admin rights
-this repository was developed against portable builds (see
-`scripts/setup-local.ps1`). With Docker:
-
 ```bash
+# infrastructure: PostgreSQL 17 + Redis
 docker compose up -d db redis
-```
 
-### 2. Backend
-
-```bash
 cd backend
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]"     # Windows
-# source .venv/bin/activate && pip install -e ".[dev]"   # macOS/Linux
-cp .env.example .env                                # then edit JWT_SECRET
-alembic upgrade head
-python -m app.seeds.seed                            # demonstration data
-uvicorn app.main:app --reload --port 8000
+.venv/Scripts/python -m pip install -e ".[dev]"   # Windows
+cp .env.example .env                              # then set JWT_SECRET
+.venv/Scripts/alembic upgrade head
+.venv/Scripts/python -m app.seeds.seed
+.venv/Scripts/uvicorn app.main:app --port 8000
+
+# worker (Windows needs --pool=solo)
+.venv/Scripts/celery -A app.workers.celery_app.celery_app worker --loglevel=info --pool=solo -Q athena
+
+cd ../frontend
+npm install
+npm run dev
 ```
 
-Two roles are used deliberately: `athena` owns the schema (migrations, seeds) and
-`athena_app` is the runtime role that **Row Level Security actually applies to**.
-
-### 3. Worker (asynchronous AI and media jobs)
+Education data (optional, needed for the Intelligence views):
 
 ```bash
 cd backend
-celery -A app.workers.celery_app.celery_app worker --loglevel=info --pool=solo -Q athena
+.venv/Scripts/python -m app.scripts.import_education_datasets --directory "<path to the four CSVs>"
 ```
 
-`--pool=solo` is required on Windows; on Linux use `--concurrency=4`.
+### Demonstration accounts
 
-### 4. Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev          # http://localhost:3000
-```
-
-The browser talks to `/backend/*`, which Next.js proxies to the API, so there is
-no CORS dependency in the critical path.
-
-### 5. Sign in
-
-Demonstration accounts (password `AthenaDemo#2026`):
+Password for all: `AthenaDemo#2026`
 
 | Role | Email |
 | --- | --- |
 | Teacher | `teacher@greenfield.example.org` |
-| Deaf learner | `student@greenfield.example.org` |
+| Learner | `student@greenfield.example.org` |
 | Blind learner | `blind.learner@greenfield.example.org` |
 | Non-speaking learner | `aac.learner@greenfield.example.org` |
-| Learner with multiple requirements | `multi.learner@greenfield.example.org` |
-| Yoruba-speaking learner | `yoruba.learner@greenfield.example.org` |
 | School administrator | `admin@greenfield.example.org` |
 | Platform administrator | `platform@athena.example.org` |
 
-The seed creates three schools so redistribution matching has real stock on both
-sides.
+---
+
+## Architecture
+
+A modular monolith: one FastAPI API, one Celery worker, one Next.js app, PostgreSQL with row-level security, Redis for jobs.
+
+- **Tenant first.** Every school-owned row carries `school_id`, and the database enforces isolation.
+- **Canonical content, derived variants.** Translations and accessibility assets reference a lesson version; they never fork it.
+- **Nothing unreviewed is published.** Lessons, translations and assessments have explicit review gates.
+- **Every AI call is recorded.** Provider, model, tokens, cost, latency and fallback are persisted.
+- **Aggregate data is separate.** Education indicators are national statistics, never attached to a learner.
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
 ## Testing
 
 ```bash
-# backend: 99 tests, real PostgreSQL, real RLS
-cd backend && .venv/Scripts/python -m pytest -q
-
-# frontend unit tests: 19 tests
-cd frontend && npx vitest run
-
-# end-to-end: 10 tests incl. axe-core and keyboard-only navigation
-cd frontend && npx playwright test
+cd backend && .venv/Scripts/python -m pytest      # 155 tests, real PostgreSQL + RLS
+cd frontend && npx vitest run                     # 20 unit tests
+cd frontend && npx playwright test                # 14 browser tests (app must be running)
 ```
 
-The backend suite runs against a separate `athena_test` database built from the
-real Alembic migrations, connected as the RLS-enforced role. No SQLite shortcut.
+Backend tests run against a separate database built from the real Alembic migrations, connected as the RLS-enforced runtime role.
 
 ---
 
-## Repository layout
+## Honest boundaries
 
-```
-backend/
-  app/
-    api/v1/         FastAPI routers (auth, org, lessons, assessment,
-                    accessibility, resources, ai, learning, platform)
-    ai/             orchestration, provider adapters, versioned prompts,
-                    embeddings + hybrid retrieval, offline content engine
-    core/           config, db + RLS context, auth, deps, errors, middleware
-    models/         SQLAlchemy models (36 tables)
-    services/       lesson, translation, assessment, adaptive, resources,
-                    extraction, storage, jobs, pipeline, tutor, audit
-    workers/        Celery app + tasks
-    seeds/          language registry data + demonstration seed
-  alembic/          migrations, including the RLS + grants migration
-  tests/            pytest suite
-frontend/
-  app/              Next.js App Router: 34 routes across four portals
-  components/       design system, app shell, lesson reader, AAC board
-  lib/              typed API client, auth, accessibility, offline (IndexedDB)
-  e2e/              Playwright + axe-core
-docs/               architecture, API, security, deployment, demonstration
-```
+- **Education indicators are context, not diagnosis.** They are not linked to individual learners, and ATHENA does not predict a learner’s future from them.
+- **No causal claims.** A national indicator does not explain why a school or learner has a particular result.
+- **The 2030 line is a baseline, not a forecast.** It is a linear extrapolation of 2010–2019 world out-of-school totals with a 90% band; policy, conflict, demography and counting differences are not modelled.
+- **Sign language is never generated.** Assets stay unverified until a qualified reviewer signs them off.
+- **No learner is required to use a microphone.** Voice input is optional; typing and AAC remain available.
+- **Dataset licence is not stated** in the supplied files. Confirm reuse terms with the organizer before public redistribution.
 
 ---
 
-## Further reading
+## Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module map, data model, request lifecycle
-- [`docs/API.md`](docs/API.md) — endpoint reference and error contract
-- [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, RLS design, privacy rules
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — environments, Docker, scaling, backups
-- [`docs/DEPLOYMENT-VERCEL.md`](docs/DEPLOYMENT-VERCEL.md) — Vercel frontend + containerised API
-- [`docs/DEMO.md`](docs/DEMO.md) — the six required workflows, step by step
-- [`docs/IMAGES.md`](docs/IMAGES.md) — how diagrams are generated, rendered and made accessible
-- [`docs/MESSAGING.md`](docs/MESSAGING.md) — class and direct chat rooms, and the safety boundary
-- [`docs/PROVIDERS.md`](docs/PROVIDERS.md) — provider configuration, gateway requirements, privacy tiers
-- [`docs/TESTING.md`](docs/TESTING.md) — suites, what they prove, and what is not covered
-- [`docs/REPOSITORY.md`](docs/REPOSITORY.md) — remote, SSH key, screenshot regeneration, release checklist
-- [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) — symptom, cause and fix for the failures seen in practice
+[`ARCHITECTURE`](docs/ARCHITECTURE.md) · [`API`](docs/API.md) · [`SECURITY`](docs/SECURITY.md) · [`DEPLOYMENT`](docs/DEPLOYMENT.md) · [`PROVIDERS`](docs/PROVIDERS.md) · [`TESTING`](docs/TESTING.md) · [`DEMO`](docs/DEMO.md) · [`EDUCATION INTELLIGENCE`](docs/education-intelligence.md)
 
 ## Licence
 
-Proprietary — ATHENA project. Third-party dependencies retain their own licences.
+Proprietary — ATHENA project. Third-party dependencies keep their own licences.

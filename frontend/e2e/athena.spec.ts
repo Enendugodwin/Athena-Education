@@ -36,6 +36,13 @@ test.describe("ATHENA end-to-end", () => {
     await page.getByRole("button", { name: /Approve/i }).click();
     await page.getByRole("button", { name: /Publish/i }).click();
     await expect(page.getByText("Lesson published")).toBeVisible({ timeout: 20_000 });
+
+    // Assessments have their own approval gate before they become learner-visible.
+    await page.goto("/teacher/assessments");
+    await page.getByRole("button", { name: /Submit for review/i }).first().click();
+    await page.getByRole("button", { name: /^Approve$/i }).click();
+    await page.getByRole("button", { name: /Publish assessment/i }).click();
+    await expect(page.getByText("published", { exact: true }).first()).toBeVisible();
   });
 
   test("a blind learner gets the diagram in words and can change contrast", async ({ page }) => {

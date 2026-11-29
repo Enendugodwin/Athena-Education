@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -51,12 +52,22 @@ class Assessment(Base, TimestampMixin, SchoolScopedMixin):
     instructions: Mapped[str | None] = mapped_column(Text)
     supports_aac: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft")
+    review_notes: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL", name="fk_assessments_reviewed_by_users")
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    quality_weight: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     generation_meta: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
 
-    __table_args__ = (Index("ix_assessments_school_lesson", "school_id", "lesson_id"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('draft', 'in_review', 'approved', 'changes_requested', 'published')", name="ck_assessment_status"),
+        CheckConstraint("quality_weight >= 0 AND quality_weight <= 1", name="ck_assessment_quality_weight"),
+        Index("ix_assessments_school_lesson", "school_id", "lesson_id"),
+    )
 
 
 class AssessmentItem(Base, TimestampMixin, SchoolScopedMixin):
@@ -72,6 +83,9 @@ class AssessmentItem(Base, TimestampMixin, SchoolScopedMixin):
     stimulus: Mapped[str | None] = mapped_column(Text)
     options: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     correct_answer: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    accepted_answers: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    rubric: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    partial_credit_policy: Mapped[str] = mapped_column(String(24), nullable=False, default="proportional")
     explanation: Mapped[str | None] = mapped_column(Text)
     topic_tag: Mapped[str | None] = mapped_column(String(200))
     points: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
@@ -79,6 +93,7 @@ class AssessmentItem(Base, TimestampMixin, SchoolScopedMixin):
 
     __table_args__ = (
         UniqueConstraint("assessment_id", "ordinal", name="uq_assessment_item_ordinal"),
+        CheckConstraint("partial_credit_policy IN ('proportional', 'all_or_nothing')", name="ck_item_partial_credit"),
         CheckConstraint(
             "item_type IN ('multiple_choice', 'short_answer', 'true_false', 'matching', 'ordering')",
             name="ck_item_type",
@@ -177,6 +192,32 @@ class LearningSession(Base, TimestampMixin, SchoolScopedMixin):
     __table_args__ = (Index("ix_sessions_student_started", "student_id", "started_at"),)
 
 
+class AttendanceRecord(Base, TimestampMixin, SchoolScopedMixin):
+    """Lightweight daily class roll-call; it stores attendance, not diagnoses."""
+
+    __tablename__ = "attendance_records"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    class_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("classes.id", ondelete="CASCADE"), nullable=False
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("students.id", ondelete="CASCADE"), nullable=False
+    )
+    attendance_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(240))
+    marked_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint("class_id", "student_id", "attendance_date", name="uq_attendance_class_student_day"),
+        CheckConstraint("status IN ('present', 'late', 'absent', 'excused')", name="ck_attendance_status"),
+        Index("ix_attendance_school_day", "school_id", "attendance_date"),
+    )
+
+
 class Intervention(Base, TimestampMixin, SchoolScopedMixin):
     """Teacher-facing recommendation produced by the adaptive engine (never auto-applied)."""
 
@@ -262,6 +303,7 @@ class AccessibilityProfile(Base, TimestampMixin, SchoolScopedMixin):
     )
     text_only_input: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     tts_output: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    voice_input_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     # general
     reduced_motion: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -282,6 +324,7 @@ __all__ = [
     "Submission",
     "MasteryRecord",
     "LearningSession",
+    "AttendanceRecord",
     "Intervention",
     "AacBoard",
     "AccessibilityProfile",

@@ -122,7 +122,7 @@ function LoginScreen() {
           <p className="mt-1 text-sm text-muted">Use the account your school created for you.</p>
 
           <Card className="mt-6">
-            <form className="space-y-4 px-5 py-5" onSubmit={handleSubmit(onSubmit)} noValidate>
+            <form className="space-y-4 px-5 py-5" method="post" action="#" onSubmit={handleSubmit(onSubmit)} noValidate>
               {error ? <Alert tone="danger" title="Sign in failed">{error}</Alert> : null}
 
               {showConnection ? (

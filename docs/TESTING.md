@@ -4,9 +4,9 @@
 
 | Suite | Command | Count | What it proves |
 | --- | --- | --- | --- |
-| Backend (pytest) | `cd backend && .venv/Scripts/python -m pytest` | 99 | API contracts, tenant isolation against real PostgreSQL RLS, translation QA, grading, adaptivity, resources, uploads |
-| Frontend unit (vitest) | `cd frontend && npx vitest run` | 19 | Formatting rules, design-system accessibility contracts (labels, roles, busy state) |
-| End-to-end (Playwright) | `cd frontend && npx playwright test` | 10 | The six required workflows, plus axe-core and keyboard-only navigation |
+| Backend (pytest) | `cd backend && .venv/Scripts/python -m pytest` | 155 | API contracts, tenant isolation against real PostgreSQL RLS, translation QA, grading/rubrics, assessment review, adaptive mastery, attendance, resources, uploads |
+| Frontend unit (vitest) | `cd frontend && npx vitest run` | 20 | Formatting, accessible UI contracts and optional browser voice-input behavior |
+| End-to-end (Playwright) | `cd frontend && npx playwright test` | 14 | Teaching/learner workflows, assessment approval, axe-core and keyboard-only navigation |
 | Load (k6) | `k6 run tests/load/k6-smoke.js` | — | Read-path latency under a ramping classroom-start profile |
 
 ## Backend test database
@@ -29,6 +29,11 @@ inside the request and no network call is attempted.
 - Learners never receive `correct_answer` or `explanation`.
 - A low score creates a `foundational` mastery record, a `reteach` recommendation
   and an open intervention; generating a re-teach marks the intervention `actioned`.
+- Assessment drafts are hidden from learners until review approval and publish;
+  rubric points, accepted answers, partial-credit policy, assessment-quality
+  weighting and repeated-attempt weighting are covered.
+- Attendance is teacher/class scoped, remains unmarked until explicitly recorded,
+  and records recent app activity separately from attendance.
 - Offline submission replay with the same `client_submission_id` does not duplicate.
 - Translation QA flags changed numbers, dropped formulas, missing blocks and
   glossary misses, and a degraded provider never yields an `approved` variant.

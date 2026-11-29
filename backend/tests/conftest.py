@@ -47,8 +47,9 @@ for _provider_key in (
 
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
-from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
+
+from alembic import command  # noqa: E402
 
 
 def _ensure_database() -> None:
@@ -75,7 +76,7 @@ _migrate()
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
-from app.core.db import OwnerSession, owner_session  # noqa: E402
+from app.core.db import owner_session  # noqa: E402
 from app.main import app  # noqa: E402
 
 TABLES = [
@@ -261,5 +262,21 @@ def generate_and_publish(client: TestClient, teacher: dict, topic: str = "photos
     assert approve.status_code == 200, approve.text
     publish = client.post(f"/api/v1/lessons/{lesson_id}/publish", headers=auth(teacher["token"]))
     assert publish.status_code == 200, publish.text
+    lesson_detail = client.get(f"/api/v1/lessons/{lesson_id}", headers=auth(teacher["token"])).json()
+    for assessment in lesson_detail.get("assessments", []):
+        sent = client.post(
+            f"/api/v1/assessments/{assessment['id']}/submit-review", headers=auth(teacher["token"])
+        )
+        assert sent.status_code == 200, sent.text
+        reviewed = client.post(
+            f"/api/v1/assessments/{assessment['id']}/review",
+            json={"decision": "approved"},
+            headers=auth(teacher["token"]),
+        )
+        assert reviewed.status_code == 200, reviewed.text
+        published = client.post(
+            f"/api/v1/assessments/{assessment['id']}/publish", headers=auth(teacher["token"])
+        )
+        assert published.status_code == 200, published.text
     return {"lesson_id": lesson_id, "job": detail.json()}
 

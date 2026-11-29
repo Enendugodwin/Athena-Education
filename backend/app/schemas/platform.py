@@ -27,6 +27,7 @@ class AccessibilityProfileIn(BaseModel):
     aac_board_id: uuid.UUID | None = None
     text_only_input: bool = False
     tts_output: bool = False
+    voice_input_enabled: bool = False
     # general
     reduced_motion: bool = False
     keyboard_navigation: bool = False

@@ -30,6 +30,7 @@ def create_assessment(
     difficulty: str = "standard",
     instructions: str | None = None,
     passing_score: float = 0.6,
+    quality_weight: float = 1.0,
     duration_minutes: int = 20,
     generation_meta: dict | None = None,
 ) -> Assessment:
@@ -45,7 +46,8 @@ def create_assessment(
         passing_score=passing_score,
         duration_minutes=duration_minutes,
         instructions=instructions,
-        status="published",
+        status="draft",
+        quality_weight=quality_weight,
         created_by=created_by,
         generation_meta=generation_meta or {},
     )
@@ -73,6 +75,9 @@ def create_assessment(
                 stimulus=(raw.get("stimulus") or None),
                 options=[str(o) for o in options][:12],
                 correct_answer=correct,
+                accepted_answers=list(raw.get("accepted_answers") or []),
+                rubric=list(raw.get("rubric") or []),
+                partial_credit_policy=raw.get("partial_credit_policy", "proportional"),
                 explanation=raw.get("explanation"),
                 topic_tag=(raw.get("topic_tag") or topic)[:200],
                 points=float(raw.get("points") or 1.0),
@@ -81,6 +86,38 @@ def create_assessment(
         )
     db.flush()
     return assessment
+
+
+def replace_items(db: Session, *, assessment: Assessment, items: list[dict[str, Any]]) -> None:
+    """Replace a draft's items after review feedback; published work is immutable."""
+    from sqlalchemy import delete
+
+    db.execute(delete(AssessmentItem).where(AssessmentItem.assessment_id == assessment.id))
+    allowed_types = {"multiple_choice", "short_answer", "true_false", "matching", "ordering"}
+    for ordinal, raw in enumerate(items, start=1):
+        item_type = raw.get("item_type", "multiple_choice")
+        if item_type not in allowed_types:
+            item_type = "multiple_choice"
+        db.add(
+            AssessmentItem(
+                school_id=assessment.school_id,
+                assessment_id=assessment.id,
+                ordinal=ordinal,
+                item_type=item_type,
+                prompt=str(raw.get("prompt") or "")[:2000],
+                stimulus=raw.get("stimulus"),
+                options=list(raw.get("options") or [])[:12],
+                correct_answer=raw.get("correct_answer") or {},
+                accepted_answers=list(raw.get("accepted_answers") or []),
+                rubric=list(raw.get("rubric") or []),
+                partial_credit_policy=raw.get("partial_credit_policy", "proportional"),
+                explanation=raw.get("explanation"),
+                topic_tag=raw.get("topic_tag") or assessment.topic,
+                points=float(raw.get("points", 1.0)),
+                accessibility=raw.get("accessibility") or {},
+            )
+        )
+    db.flush()
 
 
 def items_for(db: Session, assessment_id: uuid.UUID) -> list[AssessmentItem]:
@@ -116,6 +153,8 @@ def submit(
     items = items_for(db, assessment.id)
     if not items:
         raise NotFound("This assessment has no items")
+    if assessment.status != "published":
+        raise Conflict("This assessment is not published yet")
 
     results, score, max_score = grade_submission(items, answers)
     percentage = round((score / max_score) * 100, 2) if max_score else 0.0

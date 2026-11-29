@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="c2t c2d">
+<title id="c2t">How ATHENA turns education evidence into action</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<desc id="c2d">Five-stage flow from source datasets to evidence, decision support, teaching and resource action, and measured outcomes, with explicit boundaries.</desc>
+
+  <rect width="1600" height="100%" fill="#ffffff"/>
+  <text x="60" y="66" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="30" font-weight="700" fill="#0f172a">How ATHENA responds to the challenge</text>
+  <text x="60" y="98" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="15" fill="#64748b">Evidence → decision support → teaching action → verified resource use. Human decisions stay with teachers and school leaders.</text>
+  <g>
+    <rect x="1370" y="46" width="170" height="30" rx="15" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text x="1455" y="66" text-anchor="middle" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12" font-weight="700" fill="#4f46e5" letter-spacing="1.4">SOLUTION MAP</text>
+  </g>
+<rect x="60.0" y="150" width="292" height="330" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="60.0" y="150" width="292" height="6" rx="3" fill="#4f46e5"/>
+<text x="80.0" y="190" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11" font-weight="700" letter-spacing="1.2" fill="#64748b">1. EVIDENCE</text>
+<text x="80.0" y="220" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="18" font-weight="700" fill="#0f172a">What the data says</text>
+<circle cx="86.0" cy="259" r="3" fill="#4f46e5"/>
+<text x="98.0" y="254" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">4 datasets imported with provenance,</text>
+<text x="98.0" y="271" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">checksums and year-by-year values</text>
+<circle cx="86.0" cy="325" r="3" fill="#4f46e5"/>
+<text x="98.0" y="320" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">50,015 observations · 11 indicators</text>
+<text x="98.0" y="337" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">· 1820–2021</text>
+<circle cx="86.0" cy="391" r="3" fill="#4f46e5"/>
+<text x="98.0" y="386" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Missing values stay missing; Niger</text>
+<text x="98.0" y="403" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">and Nigeria stay distinct</text>
+<path d="M 360.0 315.0 l -17.0 0" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="357.0" y="150" width="292" height="330" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="357.0" y="150" width="292" height="6" rx="3" fill="#0d9488"/>
+<text x="377.0" y="190" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11" font-weight="700" letter-spacing="1.2" fill="#64748b">2. ANALYSIS</text>
+<text x="377.0" y="220" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="18" font-weight="700" fill="#0f172a">Turn values into context</text>
+<circle cx="383.0" cy="259" r="3" fill="#0d9488"/>
+<text x="395.0" y="254" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Country trends and comparisons, with</text>
+<text x="395.0" y="271" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">the observed year shown</text>
+<circle cx="383.0" cy="325" r="3" fill="#0d9488"/>
+<text x="395.0" y="320" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Gender gap = female − male, only are</text>
+<text x="395.0" y="337" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">where both present</text>
+<circle cx="383.0" cy="391" r="3" fill="#0d9488"/>
+<text x="395.0" y="386" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Insights carry their observation IDs</text>
+<text x="395.0" y="403" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">and method</text>
+<path d="M 657.0 315.0 l -17.0 0" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="654.0" y="150" width="292" height="330" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="654.0" y="150" width="292" height="6" rx="3" fill="#d97706"/>
+<text x="674.0" y="190" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11" font-weight="700" letter-spacing="1.2" fill="#64748b">3. TEACHING</text>
+<text x="674.0" y="220" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="18" font-weight="700" fill="#0f172a">Respond in the classroom</text>
+<circle cx="680.0" cy="259" r="3" fill="#d97706"/>
+<text x="692.0" y="254" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Lesson studio with translations and</text>
+<text x="692.0" y="271" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">accessibility options</text>
+<circle cx="680.0" cy="325" r="3" fill="#d97706"/>
+<text x="692.0" y="320" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Rubrics, accepted answers and credit</text>
+<text x="692.0" y="337" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">partial</text>
+<circle cx="680.0" cy="391" r="3" fill="#d97706"/>
+<text x="692.0" y="386" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Draft → review → approved → gate</text>
+<text x="692.0" y="403" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">published assessment</text>
+<path d="M 954.0 315.0 l -17.0 0" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="951.0" y="150" width="292" height="330" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="951.0" y="150" width="292" height="6" rx="3" fill="#be123c"/>
+<text x="971.0" y="190" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11" font-weight="700" letter-spacing="1.2" fill="#64748b">4. SUPPORT</text>
+<text x="971.0" y="220" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="18" font-weight="700" fill="#0f172a">Notice and act early</text>
+<circle cx="977.0" cy="259" r="3" fill="#be123c"/>
+<text x="989.0" y="254" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Daily class attendance recorded by</text>
+<text x="989.0" y="271" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">the teacher</text>
+<circle cx="977.0" cy="325" r="3" fill="#be123c"/>
+<text x="989.0" y="320" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Recent study time and submissions</text>
+<text x="989.0" y="337" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">shown separately from attendance</text>
+<circle cx="977.0" cy="391" r="3" fill="#be123c"/>
+<text x="989.0" y="386" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Quality-weighted mastery and</text>
+<text x="989.0" y="403" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">re-teach recommendations</text>
+<path d="M 1251.0 315.0 l -17.0 0" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1248.0" y="150" width="292" height="330" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="1248.0" y="150" width="292" height="6" rx="3" fill="#0284c7"/>
+<text x="1268.0" y="190" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11" font-weight="700" letter-spacing="1.2" fill="#64748b">5. RESOURCES</text>
+<text x="1268.0" y="220" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="18" font-weight="700" fill="#0f172a">Reuse before buying</text>
+<circle cx="1274.0" cy="259" r="3" fill="#0284c7"/>
+<text x="1286.0" y="254" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">School inventory against actual need</text>
+<circle cx="1274.0" cy="325" r="3" fill="#0284c7"/>
+<text x="1286.0" y="320" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Surplus matching with approval and</text>
+<text x="1286.0" y="337" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">physical verification</text>
+<circle cx="1274.0" cy="391" r="3" fill="#0284c7"/>
+<text x="1286.0" y="386" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">Verified impact kept apart from</text>
+<text x="1286.0" y="403" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#0f172a">projected impact</text>
+<text x="60" y="520" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="13" font-weight="700" letter-spacing="1.2" fill="#64748b">THREE CONCRETE JOURNEYS</text>
+<rect x="60.0" y="538" width="477.3333333333333" height="132" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+<rect x="60.0" y="538" width="5" height="132" rx="2.5" fill="#4f46e5"/>
+<text x="82.0" y="570" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="15" font-weight="700" fill="#0f172a">Teacher</text>
+<text x="82.0" y="598" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#64748b">Sees a low mastery topic → reviews a rubric → publishes a</text>
+<text x="82.0" y="617" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#64748b">checked assessment → adapts language and access</text>
+<rect x="561.3333333333333" y="538" width="477.3333333333333" height="132" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+<rect x="561.3333333333333" y="538" width="5" height="132" rx="2.5" fill="#0d9488"/>
+<text x="583.3333333333333" y="570" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="15" font-weight="700" fill="#0f172a">School leader</text>
+<text x="583.3333333333333" y="598" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#64748b">Sees attendance and resource need → approves a surplus</text>
+<text x="583.3333333333333" y="617" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#64748b">transfer → verifies hand-over</text>
+<rect x="1062.6666666666665" y="538" width="477.3333333333333" height="132" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+<rect x="1062.6666666666665" y="538" width="5" height="132" rx="2.5" fill="#b45309"/>
+<text x="1084.6666666666665" y="570" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="15" font-weight="700" fill="#0f172a">Learner</text>
+<text x="1084.6666666666665" y="598" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#64748b">Reads or listens → answers with keyboard, AAC or optional</text>
+<text x="1084.6666666666665" y="617" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12.5" fill="#64748b">voice → gets explainable feedback</text>
+<rect x="60" y="704" width="1480" height="128" rx="14" fill="#fffbeb" stroke="#fcd34d"/>
+<text x="84" y="736" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="13" font-weight="700" letter-spacing="1" fill="#b45309">DELIBERATE BOUNDARIES</text>
+<circle cx="88" cy="762" r="3" fill="#b45309"/>
+<text x="100" y="766" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12" fill="#78350f">No prediction of an individual learner's future, and no model trained on these four datasets.</text>
+<circle cx="848" cy="762" r="3" fill="#b45309"/>
+<text x="860" y="766" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12" fill="#78350f">No causal claim: a national indicator explains context, not why a school or learner has a result.</text>
+<circle cx="88" cy="788" r="3" fill="#b45309"/>
+<text x="100" y="792" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12" fill="#78350f">No automatic policy or progression decision; teachers approve assessments and interventions.</text>
+<circle cx="848" cy="788" r="3" fill="#b45309"/>
+<text x="860" y="792" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="12" fill="#78350f">Attendance is recorded by a person. App activity is context, never proof of attendance or ability.</text>
+<line x1="60" y1="908" x2="1540" y2="908" stroke="#e2e8f0"/><text x="60" y="934" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11.5" fill="#64748b">ATHENA is a working application: the evidence, teaching, assessment, attendance and resource flows shown here are implemented and covered by automated tests.</text><text x="60" y="952" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="11.5" fill="#64748b">Education indicators are national or regional aggregates. They are never attached to an individual learner record.</text>
+</svg>

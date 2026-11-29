@@ -200,6 +200,9 @@ export interface AssessmentItem {
   points: number;
   accessibility: Record<string, unknown>;
   correct_answer?: Record<string, unknown>;
+  accepted_answers?: string[];
+  rubric?: Array<{ description: string; points: number; keywords: string[]; accepted_answers: string[]; match_mode: "any" | "all" }>;
+  partial_credit_policy?: "proportional" | "all_or_nothing";
   explanation?: string;
 }
 
@@ -216,6 +219,8 @@ export interface Assessment {
   instructions: string | null;
   supports_aac: boolean;
   status: string;
+  quality_weight?: number;
+  review_notes?: string | null;
   items: AssessmentItem[] | null;
   my_submission?: Submission | null;
   attempt_number?: number;
@@ -312,6 +317,7 @@ export interface AccessibilityProfile {
   aac_board_id: string | null;
   text_only_input: boolean;
   tts_output: boolean;
+  voice_input_enabled: boolean;
   reduced_motion: boolean;
   keyboard_navigation: boolean;
   simplified_language: boolean;

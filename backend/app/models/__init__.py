@@ -27,6 +27,7 @@ from app.models.learning import (
     AccessibilityProfile,
     Assessment,
     AssessmentItem,
+    AttendanceRecord,
     Intervention,
     LearningSession,
     MasteryRecord,
@@ -44,6 +45,12 @@ from app.models.lesson import (
 from app.models.resource import Inventory, Resource, ResourceTransfer, SustainabilityEvent
 
 __all__ = [
+    "AnalystQuery",
+    "CountryCatalog",
+    "DatasetRegistry",
+    "EducationObservation",
+    "IndicatorCatalog",
+    "IndicatorInsight",
     "ChatMessage",
     "ChatRoom",
     "AiJob",
@@ -64,6 +71,7 @@ __all__ = [
     "LanguageGlossary",
     "SignLanguageAsset",
     "AacBoard",
+    "AttendanceRecord",
     "AccessibilityProfile",
     "Assessment",
     "AssessmentItem",

@@ -132,10 +132,10 @@ class Settings(BaseSettings):
     offline_provider_enabled: bool = True
 
     # ---- adaptive engine ----
-    mastery_foundational_threshold: float = 0.40
-    mastery_guided_threshold: float = 0.70
-    mastery_spacing_days: int = 3
-    mastery_ema_alpha: float = 0.55
+    mastery_foundational_threshold: float = Field(default=0.40, ge=0.0, le=1.0)
+    mastery_guided_threshold: float = Field(default=0.70, ge=0.0, le=1.0)
+    mastery_spacing_days: int = Field(default=3, ge=1, le=90)
+    mastery_ema_alpha: float = Field(default=0.55, ge=0.01, le=1.0)
 
     # ---- limits / privacy ----
     rate_limit_requests: int = 240

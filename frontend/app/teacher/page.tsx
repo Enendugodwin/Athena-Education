@@ -1,9 +1,10 @@
 "use client";
 
-import { BookOpen, GraduationCap, Languages, Plus, Sparkles, Users } from "lucide-react";
+import { BookOpen, CalendarCheck, ClipboardCheck, GraduationCap, Languages, Plus, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { EvidenceCharts } from "@/components/evidence-charts";
 import { Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingBlock, PageHeader, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +17,7 @@ interface PerformancePayload {
   mastery_distribution: Record<string, number>;
   learners_needing_support: number;
 }
+interface AttendanceSummary { enrolled: number; marked: number; unmarked: number; counts: Record<string, number> }
 
 export default function TeacherDashboard() {
   const { me } = useAuth();
@@ -24,6 +26,7 @@ export default function TeacherDashboard() {
   const students = useResource<StudentRecord[]>(() => api("/students"));
   const performance = useResource<PerformancePayload>(() => api("/classroom/performance"));
   const interventions = useResource<Intervention[]>(() => api("/interventions?status=open"));
+  const attendance = useResource<AttendanceSummary>(() => api("/attendance/summary"));
 
   const loaded = !lessons.loading && !classes.loading && !students.loading;
 
@@ -54,7 +57,7 @@ export default function TeacherDashboard() {
 
       {loaded ? (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <Stat label="My lessons" value={lessons.data?.length ?? 0} hint={`${lessons.data?.filter((l) => l.status === "published").length ?? 0} published`} />
             <Stat label="Classes" value={classes.data?.length ?? 0} hint="Assigned to you" />
             <Stat label="Learners" value={students.data?.length ?? 0} hint="In your school" />
@@ -64,7 +67,15 @@ export default function TeacherDashboard() {
               tone={(performance.data?.learners_needing_support ?? 0) > 0 ? "danger" : "neutral"}
               hint="Below the foundational threshold"
             />
+            <Stat
+              label="Attendance unmarked"
+              value={attendance.data?.unmarked ?? "—"}
+              hint="Today · not assumed absent"
+              tone={(attendance.data?.unmarked ?? 0) > 0 ? "warning" : "neutral"}
+            />
           </div>
+
+          <EvidenceCharts />
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="space-y-6 lg:col-span-2">
@@ -170,6 +181,12 @@ export default function TeacherDashboard() {
                   </ButtonLink>
                   <ButtonLink href="/teacher/classes" variant="secondary" size="sm" className="w-full justify-start">
                     <GraduationCap className="h-4 w-4" aria-hidden /> Manage classes
+                  </ButtonLink>
+                  <ButtonLink href="/teacher/attendance" variant="secondary" size="sm" className="w-full justify-start">
+                    <CalendarCheck className="h-4 w-4" aria-hidden /> Take attendance
+                  </ButtonLink>
+                  <ButtonLink href="/teacher/assessments" variant="secondary" size="sm" className="w-full justify-start">
+                    <ClipboardCheck className="h-4 w-4" aria-hidden /> Review assessments
                   </ButtonLink>
                   <ButtonLink href="/teacher/students" variant="secondary" size="sm" className="w-full justify-start">
                     <Users className="h-4 w-4" aria-hidden /> View learners

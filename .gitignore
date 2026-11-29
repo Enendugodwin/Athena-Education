@@ -48,3 +48,7 @@ Thumbs.db
 # ---- Vercel CLI ----
 .vercel/
 
+
+# local run artifacts (demo videos, screenshots, logs)
+var/
+

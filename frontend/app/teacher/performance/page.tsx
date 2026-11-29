@@ -19,6 +19,14 @@ interface PerformancePayload {
   }>;
   mastery_distribution: Record<string, number>;
   learners_needing_support: number;
+  adaptive_policy?: {
+    foundational_below: number;
+    guided_below: number;
+    base_ema_alpha: number;
+    quality_weight: string;
+    repeat_discount: string;
+    initial_score: string;
+  };
 }
 
 export default function TeacherPerformancePage() {
@@ -52,6 +60,19 @@ export default function TeacherPerformancePage() {
               tone={performance.data.learners_needing_support > 0 ? "danger" : "neutral"}
             />
           </div>
+
+          {performance.data.adaptive_policy ? (
+            <Card>
+              <CardHeader title="How mastery is calculated" description="Transparent, configurable rules; recommendations support teacher judgement and are not diagnoses." />
+              <CardBody className="grid gap-2 text-sm sm:grid-cols-2">
+                <p>Foundational below {Math.round(performance.data.adaptive_policy.foundational_below * 100)}%; guided below {Math.round(performance.data.adaptive_policy.guided_below * 100)}%.</p>
+                <p>Base EMA alpha: {performance.data.adaptive_policy.base_ema_alpha}.</p>
+                <p>{performance.data.adaptive_policy.quality_weight}.</p>
+                <p>{performance.data.adaptive_policy.repeat_discount}.</p>
+                <p className="sm:col-span-2">{performance.data.adaptive_policy.initial_score}.</p>
+              </CardBody>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader title="Assessment averages" description="Average percentage per assessment." />

@@ -80,39 +80,55 @@ def apply_submission(
                 MasteryRecord.topic == topic,
             )
         )
+        previous_history = list(record.history or []) if record is not None else []
+        repeated_on_assessment = sum(
+            1 for entry in previous_history if entry.get("assessment_id") == str(assessment.id)
+        )
+        quality_weight = max(0.0, min(1.0, float(getattr(assessment, "quality_weight", 1.0))))
+        effective_alpha = settings.mastery_ema_alpha * quality_weight / (1 + 0.5 * repeated_on_assessment)
         if record is None:
+            # Unknown mastery is neutral; lower-quality evidence moves the estimate less.
+            calibrated = 0.5 + quality_weight * (observed - 0.5)
             record = MasteryRecord(
                 school_id=school_id,
                 student_id=student_id,
                 subject=assessment.subject,
                 topic=topic,
-                mastery_score=observed,
+                mastery_score=round(calibrated, 4),
                 attempts=1,
                 level=_level(observed),
-                history=[],
+                history=[{
+                    "at": now.isoformat(),
+                    "observed": round(observed, 4),
+                    "mastery": round(calibrated, 4),
+                    "assessment_id": str(assessment.id),
+                    "assessment_quality_weight": quality_weight,
+                    "effective_alpha": round(effective_alpha, 4),
+                    "repeat_number": 1,
+                    "submission_id": str(submission.id),
+                }],
             )
             db.add(record)
             db.flush()
         else:
             previous = record.mastery_score
-            alpha = settings.mastery_ema_alpha
-            record.mastery_score = round((1 - alpha) * previous + alpha * observed, 4)
+            record.mastery_score = round((1 - effective_alpha) * previous + effective_alpha * observed, 4)
             record.attempts += 1
             record.trend = _trend(previous, record.mastery_score)
             record.level = _level(record.mastery_score)
-            record.history = (record.history or [])[-19:] + [
-                {
-                    "at": now.isoformat(),
-                    "observed": round(observed, 4),
-                    "mastery": record.mastery_score,
-                    "submission_id": str(submission.id),
-                }
-            ]
+            record.history = previous_history[-19:] + [{
+                "at": now.isoformat(),
+                "observed": round(observed, 4),
+                "mastery": record.mastery_score,
+                "assessment_id": str(assessment.id),
+                "assessment_quality_weight": quality_weight,
+                "effective_alpha": round(effective_alpha, 4),
+                "repeat_number": repeated_on_assessment + 1,
+                "submission_id": str(submission.id),
+            }]
 
         record.last_assessment_id = assessment.id
-        record.correct_streak = (
-            record.correct_streak + 1 if observed >= 0.8 else 0
-        )
+        record.correct_streak = record.correct_streak + 1 if observed >= 0.8 and quality_weight >= 0.5 else 0
         # Spaced review: sooner for weaker topics.
         days = (
             settings.mastery_spacing_days

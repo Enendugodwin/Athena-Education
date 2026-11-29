@@ -4,6 +4,7 @@ import { Send, Sparkles, Volume2 } from "lucide-react";
 import * as React from "react";
 
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Select } from "@/components/ui";
+import { VoiceInputButton } from "@/components/voice-input-button";
 import { api } from "@/lib/api";
 import { useAccessibility, useReadAloud } from "@/lib/a11y";
 import { useToast } from "@/lib/toast";
@@ -155,7 +156,7 @@ export default function TutorPage() {
             <label htmlFor="tutor-question" className="mb-1 block text-sm font-medium text-ink">
               Your question
             </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <textarea
                 id="tutor-question"
                 value={question}
@@ -171,6 +172,12 @@ export default function TutorPage() {
                   }
                 }}
               />
+              {profile.voice_input_enabled ? (
+                <VoiceInputButton
+                  language={language}
+                  onTranscript={(text) => setQuestion((current) => `${current} ${text}`.trim())}
+                />
+              ) : null}
               <Button type="submit" loading={busy} disabled={!question.trim()}>
                 <Send className="h-4 w-4" aria-hidden /> Ask
               </Button>

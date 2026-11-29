@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from typing import Any
 
 from app.ai.orchestrator import provider_inventory
@@ -240,6 +239,9 @@ def assessment_item_out(item: AssessmentItem, *, include_answer: bool = True) ->
     }
     if include_answer:
         data["correct_answer"] = item.correct_answer
+        data["accepted_answers"] = item.accepted_answers
+        data["rubric"] = item.rubric
+        data["partial_credit_policy"] = item.partial_credit_policy
         data["explanation"] = item.explanation
     return data
 
@@ -260,6 +262,9 @@ def assessment_out(
         "instructions": assessment.instructions,
         "supports_aac": assessment.supports_aac,
         "status": assessment.status,
+        "quality_weight": assessment.quality_weight,
+        "review_notes": assessment.review_notes,
+        "reviewed_at": iso(assessment.reviewed_at),
         "created_at": iso(assessment.created_at),
         "items": [assessment_item_out(i, include_answer=include_answers) for i in items] if items is not None else None,
     }
@@ -340,6 +345,7 @@ def accessibility_out(profile: AccessibilityProfile) -> dict[str, Any]:
         "aac_board_id": str(profile.aac_board_id) if profile.aac_board_id else None,
         "text_only_input": profile.text_only_input,
         "tts_output": profile.tts_output,
+        "voice_input_enabled": profile.voice_input_enabled,
         "reduced_motion": profile.reduced_motion,
         "keyboard_navigation": profile.keyboard_navigation,
         "simplified_language": profile.simplified_language,

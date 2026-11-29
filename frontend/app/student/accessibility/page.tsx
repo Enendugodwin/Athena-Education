@@ -13,7 +13,7 @@ import type { AacBoard, LanguageSummary } from "@/lib/types";
 import { useResource } from "@/lib/useResource";
 
 export default function AccessibilitySettingsPage() {
-  const { profile, save, saving, loading, board, reload } = useAccessibility();
+  const { profile, save, saving, loading, board, reload, error } = useAccessibility();
   const toast = useToast();
   const { data: languages } = useResource<{ languages: LanguageSummary[] }>(() => api("/languages"));
 
@@ -45,6 +45,48 @@ export default function AccessibilitySettingsPage() {
           <Badge tone={saving ? "info" : "success"}>{saving ? "Saving…" : "Saved automatically"}</Badge>
         }
       />
+
+      <Card className="mb-6">
+        <CardHeader
+          title="Quick settings"
+          description="Optional starting points, not disability labels. They add helpful settings; you can combine or change them any time."
+        />
+        <CardBody className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-12 justify-start"
+            onClick={() => void save({ font_scale: 1.25, high_contrast: true, audio_descriptions: true, math_accessible: true })}
+          >
+            Easier to see and read
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-12 justify-start"
+            onClick={() => void save({ captions_enabled: true, transcripts_enabled: true, visual_notifications: true, caption_size: 1.2 })}
+          >
+            Captions and visual alerts
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-12 justify-start"
+            onClick={() => void save({ aac_enabled: true, text_only_input: true, keyboard_navigation: true, extended_time: true })}
+          >
+            More ways to answer
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-12 justify-start"
+            onClick={() => void save({ simplified_language: true, reduced_motion: true, font_scale: 1.2, extended_time: true })}
+          >
+            Calm pace and less motion
+          </Button>
+        </CardBody>
+      </Card>
+      {error ? <Alert tone="danger" title="Settings need attention">{error}</Alert> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -184,6 +226,12 @@ export default function AccessibilitySettingsPage() {
               description="Uses your device voice to read what you have written."
               checked={profile.tts_output}
               onCheckedChange={(value) => void save({ tts_output: value })}
+            />
+            <Switch
+              label="Enable optional voice input"
+              description="Dictate into supported browsers after you press the microphone button. ATHENA receives only submitted text; browser speech services may process audio. Typing and AAC remain available."
+              checked={profile.voice_input_enabled}
+              onCheckedChange={(value) => void save({ voice_input_enabled: value })}
             />
             <div className="mt-4 rounded-lg border border-line bg-slate-50 p-3">
               <p className="text-sm font-medium text-ink">

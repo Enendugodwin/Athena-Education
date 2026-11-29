@@ -9,10 +9,22 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.v1 import accessibility, ai, assessment, auth, chat, education, learning, lessons, org, platform_admin, resources
+from app.api.v1 import (
+    accessibility,
+    ai,
+    assessment,
+    attendance,
+    auth,
+    chat,
+    education,
+    learning,
+    lessons,
+    org,
+    platform_admin,
+    resources,
+)
 from app.core.config import settings
 from app.core.db import healthcheck
 from app.core.errors import (
@@ -105,6 +117,7 @@ def create_app() -> FastAPI:
         org,
         lessons,
         assessment,
+        attendance,
         chat,
         education,
         accessibility,

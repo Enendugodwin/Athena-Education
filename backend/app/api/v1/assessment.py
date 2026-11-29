@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import func, select
 
+from app.core.config import settings
 from app.core.deps import CurrentPrincipal, DbSession, StudentOnly, TeacherOrAdmin
 from app.core.errors import Forbidden, NotFound
 from app.models.base import MasteryLevel, UserRole
@@ -18,9 +19,9 @@ from app.models.learning import (
     MasteryRecord,
     Submission,
 )
-from app.schemas.content import AssessmentCreate, SubmissionIn
-from app.services import adaptive, assessments as service, audit
-from app.services import serializers
+from app.schemas.content import AssessmentCreate, AssessmentReviewIn, AssessmentUpdate, SubmissionIn
+from app.services import adaptive, audit, serializers
+from app.services import assessments as service
 
 router = APIRouter(tags=["assessment"])
 
@@ -69,9 +70,77 @@ def create_assessment(payload: AssessmentCreate, principal: TeacherOrAdmin, db: 
         difficulty=payload.difficulty,
         instructions=payload.instructions,
         passing_score=payload.passing_score,
+        quality_weight=payload.quality_weight,
         duration_minutes=payload.duration_minutes,
     )
     return serializers.assessment_out(assessment, items=service.items_for(db, assessment.id))
+
+
+def _owned_assessment(db, assessment_id: uuid.UUID, principal) -> Assessment:
+    assessment = db.get(Assessment, assessment_id)
+    if assessment is None or assessment.school_id != principal.school_id_required:
+        raise NotFound("Assessment not found")
+    return assessment
+
+
+@router.patch("/assessments/{assessment_id}")
+def update_assessment(
+    assessment_id: uuid.UUID, payload: AssessmentUpdate, principal: TeacherOrAdmin, db: DbSession
+) -> dict:
+    assessment = _owned_assessment(db, assessment_id, principal)
+    if assessment.status not in {"draft", "changes_requested"}:
+        raise Forbidden("Only a draft or returned assessment can be edited")
+    changes = payload.model_dump(exclude_unset=True)
+    items = changes.pop("items", None)
+    for field, value in changes.items():
+        if field == "quality_weight" and value is None:
+            continue
+        setattr(assessment, field, value)
+    if items is not None:
+        service.replace_items(db, assessment=assessment, items=[item.model_dump() for item in items])
+    assessment.status = "draft"
+    assessment.review_notes = None
+    db.flush()
+    return serializers.assessment_out(assessment, items=service.items_for(db, assessment.id))
+
+
+@router.post("/assessments/{assessment_id}/submit-review")
+def submit_assessment_for_review(assessment_id: uuid.UUID, principal: TeacherOrAdmin, db: DbSession) -> dict:
+    assessment = _owned_assessment(db, assessment_id, principal)
+    if assessment.status not in {"draft", "changes_requested"}:
+        raise Forbidden("Only a draft or returned assessment can be submitted for review")
+    if not service.items_for(db, assessment.id):
+        raise Forbidden("Add at least one question before review")
+    assessment.status = "in_review"
+    db.flush()
+    return serializers.assessment_out(assessment)
+
+
+@router.post("/assessments/{assessment_id}/review")
+def review_assessment(
+    assessment_id: uuid.UUID, payload: AssessmentReviewIn, principal: TeacherOrAdmin, db: DbSession
+) -> dict:
+    assessment = _owned_assessment(db, assessment_id, principal)
+    if assessment.status != "in_review":
+        raise Forbidden("Only an assessment in review can be reviewed")
+    assessment.status = payload.decision
+    assessment.review_notes = payload.notes
+    assessment.reviewed_by = principal.user_id
+    from app.core.security import utcnow
+
+    assessment.reviewed_at = utcnow()
+    db.flush()
+    return serializers.assessment_out(assessment)
+
+
+@router.post("/assessments/{assessment_id}/publish")
+def publish_assessment(assessment_id: uuid.UUID, principal: TeacherOrAdmin, db: DbSession) -> dict:
+    assessment = _owned_assessment(db, assessment_id, principal)
+    if assessment.status != "approved":
+        raise Forbidden("A reviewed and approved assessment is required before publishing")
+    assessment.status = "published"
+    db.flush()
+    return serializers.assessment_out(assessment)
 
 
 @router.get("/assessments/{assessment_id}")
@@ -80,6 +149,8 @@ def get_assessment(assessment_id: uuid.UUID, principal: CurrentPrincipal, db: Db
     if assessment is None or assessment.school_id != principal.school_id_required:
         raise NotFound("Assessment not found")
     is_student = principal.role == UserRole.STUDENT.value
+    if is_student and assessment.status != "published":
+        raise NotFound("Assessment not found")
 
     items = service.items_for(db, assessment.id)
     data = serializers.assessment_out(assessment, items=items, include_answers=not is_student)
@@ -110,6 +181,8 @@ def submit_assessment(
     assessment = db.get(Assessment, assessment_id)
     if assessment is None or assessment.school_id != principal.school_id_required:
         raise NotFound("Assessment not found")
+    if assessment.status != "published":
+        raise Forbidden("This assessment is not published yet")
     student = _student_for(db, principal)
 
     submission, touched = service.submit(
@@ -248,9 +321,11 @@ def my_mastery(
         "records": [serializers.mastery_out(r) for r in records],
         "recommendations": adaptive.recommendations_for(db, student=student),
         "thresholds": {
-            "foundational_below": 0.40,
-            "guided_below": 0.70,
+            "foundational_below": settings.mastery_foundational_threshold,
+            "guided_below": settings.mastery_guided_threshold,
         },
+        "method": "EMA; quality-weighted; repeated submissions of the same assessment receive lower weight.",
+        "ema_alpha": settings.mastery_ema_alpha,
     }
 
 
@@ -271,6 +346,12 @@ def student_mastery(student_id: uuid.UUID, principal: TeacherOrAdmin, db: DbSess
         "student_name": student.display_name,
         "records": [serializers.mastery_out(r) for r in records],
         "recommendations": adaptive.recommendations_for(db, student=student),
+        "method": "EMA; quality-weighted; repeated submissions of the same assessment receive lower weight.",
+        "ema_alpha": settings.mastery_ema_alpha,
+        "thresholds": {
+            "foundational_below": settings.mastery_foundational_threshold,
+            "guided_below": settings.mastery_guided_threshold,
+        },
     }
 
 
@@ -366,5 +447,13 @@ def classroom_performance(principal: TeacherOrAdmin, db: DbSession) -> dict:
             MasteryLevel.ADVANCED.value: int(mastery_counts.get(MasteryLevel.ADVANCED.value, 0)),
         },
         "learners_needing_support": int(flagged or 0),
+        "adaptive_policy": {
+            "foundational_below": settings.mastery_foundational_threshold,
+            "guided_below": settings.mastery_guided_threshold,
+            "base_ema_alpha": settings.mastery_ema_alpha,
+            "quality_weight": "assessment-specific, from 0 to 1",
+            "repeat_discount": "base alpha / (1 + 0.5 × earlier attempts on the same assessment)",
+            "initial_score": "neutral 0.5 adjusted toward the observed score by assessment quality",
+        },
     }
 

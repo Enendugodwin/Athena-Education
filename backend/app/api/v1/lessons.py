@@ -10,10 +10,10 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.deps import CurrentPrincipal, DbSession, TeacherOrAdmin, require_roles
-from app.core.errors import AppError, Conflict, Forbidden, NotFound, ValidationFailed
-from app.models.base import AssetKind, LessonStatus, UserRole, VariantStatus
-from app.models.identity import ClassEnrollment, SchoolClass, Student
+from app.core.deps import CurrentPrincipal, DbSession, TeacherOrAdmin
+from app.core.errors import AppError, Forbidden, NotFound, ValidationFailed
+from app.models.base import LessonStatus, UserRole, VariantStatus
+from app.models.identity import ClassEnrollment, Student
 from app.models.learning import Assessment, MasteryRecord
 from app.models.lesson import (
     Lesson,
@@ -35,8 +35,7 @@ from app.schemas.content import (
     VersionCreateRequest,
 )
 from app.services import audit, jobs, lessons, serializers, translations
-from app.services import assessments as assessments_service
-from app.services.extraction import extract, scan_injection
+from app.services.extraction import extract
 from app.services.storage import ALLOWED_MIME, content_hash, get_storage, scan_for_malware
 
 router = APIRouter(tags=["lessons"])
@@ -104,7 +103,7 @@ def list_lessons(
     if principal.role == UserRole.STUDENT.value:
         student = _student_for(db, principal)
         assigned = lessons.lessons_for_student(db, student)
-        return [_summary(db, l) for l in assigned]
+        return [_summary(db, lesson) for lesson in assigned]
 
     query = select(Lesson).where(Lesson.school_id == school_id)
     if status_filter:
@@ -122,7 +121,7 @@ def list_lessons(
             or_(Lesson.created_by == principal.user_id, Lesson.status == LessonStatus.PUBLISHED.value)
         )
     rows = list(db.scalars(query.order_by(Lesson.updated_at.desc()).limit(limit)).all())
-    return [_summary(db, l) for l in rows]
+    return [_summary(db, lesson) for lesson in rows]
 
 
 def _summary(db: Session, lesson: Lesson) -> dict:
@@ -401,6 +400,9 @@ def lesson_content(
             )
         ).all()
     ]
+    assessment_query = select(Assessment).where(Assessment.lesson_id == lesson.id)
+    if principal.role == UserRole.STUDENT.value:
+        assessment_query = assessment_query.where(Assessment.status == "published")
     payload["assessments"] = [
         {
             "id": str(a.id),
@@ -409,7 +411,7 @@ def lesson_content(
             "difficulty": a.difficulty,
             "duration_minutes": a.duration_minutes,
         }
-        for a in db.scalars(select(Assessment).where(Assessment.lesson_id == lesson.id)).all()
+        for a in db.scalars(assessment_query).all()
     ]
     return payload
 

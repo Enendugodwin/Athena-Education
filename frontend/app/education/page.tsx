@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { BookOpenCheck, Globe2, Search, Sparkles, TrendingUp, Users } from "lucide-react";
 import * as React from "react";
@@ -15,12 +15,19 @@ import {
   YAxis,
 } from "recharts";
 
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, LoadingBlock, PageHeader, Select, Stat, TableWrap, Td, Th } from "@/components/ui";
+import { EvidenceCharts } from "@/components/evidence-charts";
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, LoadingBlock, PageHeader, Select, Stat, TableWrap, Td, Th } from "@/components/ui";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { api } from "@/lib/api";
-import type { EducationCountry, EducationIndicator, EducationOverview, GenderGapPayload, TrendPayload } from "@/lib/education-types";
+import type {
+  EducationCountry,
+  EducationDataset,
+  EducationIndicator,
+  EducationOverview,
+  GenderGapPayload,
+  TrendPayload,
+} from "@/lib/education-types";
 import { useResource } from "@/lib/useResource";
-import { percent } from "@/lib/utils";
 
 const DEFAULT_COUNTRIES = ["NGA", "GHA", "KEN", "ZAF"];
 
@@ -46,6 +53,7 @@ export default function EducationIntelligencePage() {
     [gapCountry],
   );
   const insights = useResource<{ insights: Array<Record<string, unknown>> }>(() => api("/education/insights"));
+  const datasets = useResource<EducationDataset[]>(() => api("/education/datasets"));
 
   const activeIndicator = indicators.data?.find((item) => item.indicator_code === indicator);
   const unit = activeIndicator?.unit === "percent" ? "%" : activeIndicator?.unit === "persons" ? "" : activeIndicator?.unit ?? "";
@@ -77,22 +85,30 @@ export default function EducationIntelligencePage() {
       <PageHeader
         title="Education Intelligence"
         description="National and international education indicators from the organizer datasets. Aggregate statistics about countries — never individual learners."
-        actions={<Badge tone="brand"><Globe2 className="h-3.5 w-3.5" aria-hidden /> {overview.data?.countries ?? 0} countries</Badge>}
+        actions={
+          overview.data ? (
+            <Badge tone="brand">
+              <Globe2 className="h-3.5 w-3.5" aria-hidden /> {overview.data.countries} countries
+            </Badge>
+          ) : null
+        }
       />
 
       {overview.loading ? <Card><LoadingBlock label="Loading indicators" /></Card> : null}
       {overview.error ? <ErrorState message={overview.error} onRetry={overview.reload} /> : null}
 
-      {overview.data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Datasets imported" value={overview.data.datasets} hint={`Last import ${overview.data.last_import ? new Date(overview.data.last_import).toLocaleDateString() : "—"}`} />
-          <Stat label="Observations" value={overview.data.observations.toLocaleString()} hint={overview.data.year_range[0] ? `${overview.data.year_range[0]}–${overview.data.year_range[1]}` : ""} />
-          <Stat label="Entities" value={overview.data.entities} hint={`${overview.data.countries} countries`} />
-          <Stat label="Indicators" value={overview.data.indicators} />
-        </div>
-      ) : null}
+      <div className="space-y-6">
+        {overview.data ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Datasets imported" value={overview.data.datasets} hint={`Last import ${overview.data.last_import ? new Date(overview.data.last_import).toLocaleDateString() : "—"}`} />
+            <Stat label="Observations" value={overview.data.observations.toLocaleString()} hint={overview.data.year_range[0] ? `${overview.data.year_range[0]}–${overview.data.year_range[1]}` : ""} />
+            <Stat label="Entities" value={overview.data.entities} hint={`${overview.data.countries} countries`} />
+            <Stat label="Indicators" value={overview.data.indicators} />
+          </div>
+        ) : null}
 
-      <div className="mt-6">
+        <EvidenceCharts embedded />
+
         <Tabs defaultValue="explore">
           <TabsList>
             <TabsTrigger value="explore">Explore</TabsTrigger>
@@ -259,6 +275,13 @@ export default function EducationIntelligencePage() {
               <CardHeader title="Computed insights" description="Deterministic calculations over the stored observations." />
               <CardBody>
                 {insights.loading ? <LoadingBlock label="Computing insights" /> : null}
+                {insights.error ? <ErrorState message={insights.error} onRetry={insights.reload} /> : null}
+                {!insights.loading && !insights.error && !(insights.data?.insights.length ?? 0) ? (
+                  <EmptyState
+                    title="No computed insights"
+                    description="Insights appear when the stored observations support a comparison between countries."
+                  />
+                ) : null}
                 <ul className="space-y-3">
                   {(insights.data?.insights ?? []).map((insight, index) => (
                     <li key={index} className="rounded-lg border border-line p-3">
@@ -278,26 +301,77 @@ export default function EducationIntelligencePage() {
 
           <TabsContent value="quality">
             <Card>
-              <CardHeader title="Datasets" description="Provenance, counts and known gaps." />
-              <CardBody>
-                <TableWrap>
-                  <thead>
-                    <tr><Th>Dataset</Th><Th>Rows</Th><Th>Accepted</Th><Th>Missing values</Th><Th>Status</Th></tr>
-                  </thead>
-                  <tbody>
-                    {(overview.data?.indicators_detail ?? []).slice(0, 0).map(() => null)}
-                    {["basic_edu_share", "gender_edu_gap", "learning_adjusted_years", "out_of_school_children"].map((name) => (
-                      <tr key={name}>
-                        <Td className="font-medium">{name}</Td>
-                        <Td>—</Td><Td>—</Td><Td>—</Td><Td><Badge tone="info">see API</Badge></Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </TableWrap>
-                <p className="mt-2 text-xs text-muted">
-                  Exact counts, checksums and the licence warning are returned by
-                  <code className="mx-1">GET /api/v1/education/datasets</code>.
-                </p>
+              <CardHeader
+                title="Datasets"
+                description="Provenance, counts and known gaps recorded when each file was imported."
+                action={datasets.data ? <Badge tone="info">{datasets.data.length} files</Badge> : null}
+              />
+              <CardBody className="space-y-4">
+                {datasets.loading ? <LoadingBlock label="Loading dataset provenance" /> : null}
+                {datasets.error ? <ErrorState message={datasets.error} onRetry={datasets.reload} /> : null}
+                {datasets.data && datasets.data.length === 0 ? (
+                  <EmptyState
+                    title="No datasets imported"
+                    description="Run the import command, or the platform-admin import endpoint, to populate the registry."
+                  />
+                ) : null}
+                {datasets.data?.length ? (
+                  <>
+                    <TableWrap>
+                      <thead>
+                        <tr>
+                          <Th>Dataset</Th>
+                          <Th>Source file</Th>
+                          <Th>Rows</Th>
+                          <Th>Accepted</Th>
+                          <Th>Missing</Th>
+                          <Th>Status</Th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {datasets.data.map((row) => (
+                          <tr key={row.dataset_name}>
+                            <Td className="font-medium">{row.dataset_name}</Td>
+                            <Td className="text-xs text-muted">{row.original_filename}</Td>
+                            <Td>{row.record_count.toLocaleString()}</Td>
+                            <Td>{row.accepted_count.toLocaleString()}</Td>
+                            <Td>{row.missing_value_count.toLocaleString()}</Td>
+                            <Td>
+                              <Badge
+                                tone={
+                                  row.import_status === "succeeded"
+                                    ? "success"
+                                    : row.import_status === "failed"
+                                      ? "danger"
+                                      : "warning"
+                                }
+                              >
+                                {row.import_status}
+                              </Badge>
+                            </Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </TableWrap>
+
+                    <ul className="space-y-1 text-xs text-muted">
+                      {datasets.data.map((row) => (
+                        <li key={row.dataset_name}>
+                          <span className="font-medium text-ink">{row.dataset_name}</span> · checksum{" "}
+                          <code>{row.checksum.slice(0, 12)}…</code> · imported{" "}
+                          {row.imported_at ? new Date(row.imported_at).toLocaleString() : "—"} · missing codes{" "}
+                          {row.quality_report?.missing_codes ?? 0} · unresolved entities{" "}
+                          {row.quality_report?.unresolved_entities?.length ?? 0}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <Alert tone="info" title="Licence not stated">
+                      {datasets.data[0]?.licence ??
+                        "Confirm reuse terms with the organizer before public redistribution."}
+                    </Alert>
+                  </>
+                ) : null}
               </CardBody>
             </Card>
           </TabsContent>
@@ -381,3 +455,4 @@ function AnalystPanel({ countries }: { countries: string[] }) {
     </Card>
   );
 }
+
