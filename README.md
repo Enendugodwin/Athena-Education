@@ -1,5 +1,7 @@
 # ATHENA
 
+**Demo Link : https://athena-education.vercel.app/login**
+
 **Inclusive, AI-powered education — from evidence to better teaching decisions.**
 
 ATHENA turns one canonical lesson into many localised, accessible learning experiences, checks what learners actually understood, helps teachers adapt, and lets schools reuse surplus materials instead of buying more. It also carries an **Education Intelligence** layer built on the four organizer datasets.
