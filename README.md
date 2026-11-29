@@ -6,6 +6,8 @@ ATHENA turns one canonical lesson into many localised, accessible learning exper
 
 <img src="docs/screenshots/20-education-intelligence.png" width="900" alt="Education Intelligence dashboard with dataset KPIs, an evidence panel and indicator charts">
 
+<p><em>Education Intelligence: 50,015 observations across 11 indicators and 208 countries, with provenance and a clearly labelled projection.</em></p>
+
 ---
 
 ## What the application does
@@ -28,6 +30,12 @@ ATHENA turns one canonical lesson into many localised, accessible learning exper
 ---
 
 ## Screenshots
+
+### Getting in
+
+<img src="docs/screenshots/01-sign-in.png" width="820" alt="ATHENA sign-in page with email, password and school context">
+
+*One sign-in for learners, teachers, school administrators and platform administrators. The form posts credentials instead of placing them in the URL.*
 
 ### Evidence and intelligence
 
@@ -87,6 +95,16 @@ ATHENA turns one canonical lesson into many localised, accessible learning exper
 
 *AI tutor: answers only from assigned lessons, with citations and an explicit offline fallback.*
 
+### People and classes
+
+<img src="docs/screenshots/09-classes.png" width="820" alt="Classes page listing classes with grade level, join code and teacher assignment">
+
+*Classes: join code, grade level and assigned teacher, with enrolment managed per class.*
+
+<img src="docs/screenshots/10-learners.png" width="820" alt="Learners page listing learner records with grade, language and support links">
+
+*Learners: each record links to that learner?s performance, language and accessibility settings. No diagnosis is stored.*
+
 ### School operations
 
 <img src="docs/screenshots/16-school-overview.png" width="820" alt="School overview with teacher, learner, lesson and class counts, plus evidence panel">
@@ -106,6 +124,10 @@ ATHENA turns one canonical lesson into many localised, accessible learning exper
 *Sustainability: verified impact is kept separate from projections.*
 
 ### Platform
+
+<img src="docs/screenshots/21-platform-overview.png" width="820" alt="Platform overview with school, user and usage counts">
+
+*Platform overview: schools, users and AI usage across the estate.*
 
 <img src="docs/screenshots/22-language-registry.png" width="820" alt="Language registry listing languages with declared support levels">
 

@@ -2,7 +2,7 @@ const { chromium } = require("@playwright/test");
 const path = require("path");
 
 const BASE = process.env.SHOT_BASE ?? "http://127.0.0.1:3000";
-const OUT = path.resolve(__dirname, "..", "docs", "screenshots");
+const OUT = path.resolve(__dirname, "..", "..", "docs", "screenshots");
 const PASSWORD = "AthenaDemo#2026";
 
 const ACCOUNTS = {
